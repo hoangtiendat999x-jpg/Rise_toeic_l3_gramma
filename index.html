@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học Ngoại Ngữ Tương Tác</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', sans-serif !important;
+        }
+        /* Custom Scrollbar */
+        .conv-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .conv-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .conv-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #e5e7eb;
+            border-radius: 20px;
+        }
+        .conv-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #d1d5db;
+        }
+        /* Prevent selection during resize */
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Fade in animation */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="h-screen flex flex-col bg-gray-50 overflow-hidden">
+
+    <!-- 1. HEADER CHÍNH -->
+    <header class="bg-[#c2410c] text-white p-5 lg:px-8 flex items-center justify-between shadow-md shrink-0">
+        <div>
+            <h1 id="header-title" class="text-3xl font-bold uppercase tracking-wide">LEARNING HUB</h1>
+            <p id="header-subtitle" class="text-orange-100 text-sm tracking-[0.2em] uppercase mt-1 font-medium">LANGUAGE MASTERY</p>
+        </div>
+        <button class="border-2 border-white/70 hover:border-white hover:bg-white/10 text-white font-semibold py-2 px-6 rounded-full transition-all text-sm tracking-wide">
+            TOEIC: LESSON 3 (Grammar)
+        </button>
+    </header>
+
+    <!-- 2. THANH ĐIỀU HƯỚNG TABS -->
+    <nav class="bg-white border-b border-gray-200 shadow-sm shrink-0">
+        <div id="tabs-container" class="flex overflow-x-auto py-3 px-4 lg:px-8 gap-3 items-center md:justify-center" style="scrollbar-width: none;">
+            <!-- Tabs will be rendered here by JS -->
+        </div>
+    </nav>
+
+    <!-- 3. KHU VỰC NỘI DUNG CHIA ĐÔI -->
+    <main id="main-container" class="flex-1 flex overflow-hidden relative">
+        
+        <!-- NỬA TRÁI -->
+        <div id="left-panel" class="h-full overflow-y-auto bg-white conv-scrollbar" style="width: 50%;">
+            <!-- Left content will be rendered here -->
+        </div>
+
+        <!-- THANH KÉO (RESIZER) -->
+        <div id="resizer" class="relative w-5 flex-shrink-0 cursor-col-resize flex flex-col items-center justify-center z-10 group hover:bg-gray-50">
+            <div id="resizer-line" class="absolute inset-y-0 w-[2px] bg-gray-200 transition-colors group-hover:bg-[#5850ec]"></div>
+            <div id="resizer-handle" class="z-10 bg-white border-2 border-gray-300 group-hover:border-[#5850ec] rounded-md h-12 w-6 flex items-center justify-center shadow-sm transition-colors">
+                <svg width="14" height="24" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="group-hover:stroke-[#5850ec] transition-colors" id="resizer-icon">
+                    <path d="M9 18l-6-6 6-6" />
+                    <path d="M15 18l6-6-6-6" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- NỬA PHẢI -->
+        <div id="right-panel" class="h-full overflow-y-auto conv-scrollbar" style="width: 50%;">
+            <!-- Right content will be rendered here -->
+        </div>
+
+    </main>
+
+    <!-- 4. FOOTER NỘP BÀI TỔNG -->
+    <footer class="bg-white border-t border-gray-200 py-4 px-5 lg:px-8 shrink-0 flex items-center justify-center gap-4 z-20 shadow-[0_-5px_15px_-3px_rgba(0,0,0,0.05)] relative">
+        <!-- CHỈ BÁO AUTO-SAVE -->
+        <div id="save-indicator" class="absolute left-5 lg:left-8 flex items-center text-gray-500 text-[13.5px] font-medium transition-opacity duration-300 opacity-0 pointer-events-none hidden sm:flex">
+            <!-- Icon/Text sẽ được inject bằng JS -->
+        </div>
+
+        <input 
+            id="student-name"
+            type="text" 
+            placeholder="HỌ VÀ TÊN CỦA BẠN..." 
+            class="border border-orange-200 rounded-md px-4 py-2.5 w-[280px] text-[14px] font-medium text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#ea580c] focus:ring-1 focus:ring-[#ea580c] transition-colors"
+        />
+        <button id="submit-btn" onclick="submitAllWork()" class="bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-[14px] px-8 py-2.5 rounded-md shadow-md transition-colors uppercase tracking-wide">
+            Nộp toàn bộ bài làm
+        </button>
+    </footer>
+
+    <script>
+        // === CẤU HÌNH API LINK CỦA BẠN VÀO ĐÂY ===
+        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbweieUfbEUcLwCMuVPC8f3neMrSBMjt7o0JEn2dqwKhMQB1w1HEyrAflkFwnxXDKY8/exec";
+
+        // Hàm hỗ trợ mã hoá/giải mã an toàn với Tiếng Việt
+        const base64EncodeUTF8 = (str) => {
+            return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function(match, p1) { return String.fromCharCode('0x' + p1); }));
+        };
+        const base64DecodeUTF8 = (str) => {
+            return decodeURIComponent(Array.prototype.map.call(atob(str), function(c) { return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2); }).join(''));
+        };
+
+        // Biến kiểm tra xem có đang ở chế độ Giáo viên xem lại bài không
+        window.isTeacherReview = false;
+
+        // --- DATA BÀI TẬP TRẮC NGHIỆM NGỮ PHÁP (35 CÂU) ---
+        const mcqQuestionsData = [
+            { id: 'g-1', text: 'The sign ______ on the door by the employee now.', opts: ['hangs', 'is being hung', 'is hung', 'are hung'], ans: 'B', ansText: 'B. is being hung', trans: 'Biển hiệu đang được treo trên cửa bởi nhân viên ngay bây giờ.', signs: ['Dấu hiệu: "now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The sign" (số ít) -> is being hung'] },
+            { id: 'g-2', text: 'The heat ______ by the manager every day.', opts: ['is adjusted', 'adjusts', 'is being adjusted', 'are adjusted'], ans: 'A', ansText: 'A. is adjusted', trans: 'Nhiệt độ được điều chỉnh bởi người quản lý mỗi ngày.', signs: ['Dấu hiệu: "every day" -> Hiện tại đơn', 'Chủ ngữ "The heat" (không đếm được) -> is adjusted'] },
+            { id: 'g-3', text: 'The seats ______ right now.', opts: ['clean', 'are cleaned', 'are being cleaned', 'is being cleaned'], ans: 'C', ansText: 'C. are being cleaned', trans: 'Các chỗ ngồi đang được dọn dẹp ngay lúc này.', signs: ['Dấu hiệu: "right now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The seats" (số nhiều) -> are being cleaned'] },
+            { id: 'g-4', text: 'Vegetables ______ by the server every morning.', opts: ['chops up', 'are chopped up', 'is chopped up', 'are being chopped up'], ans: 'B', ansText: 'B. are chopped up', trans: 'Rau củ được thái nhỏ bởi người phục vụ mỗi buổi sáng.', signs: ['Dấu hiệu: "every morning" -> Hiện tại đơn', 'Chủ ngữ "Vegetables" (số nhiều) -> are chopped up'] },
+            { id: 'g-5', text: 'The food ______ to the customer currently.', opts: ['serves', 'is served', 'is being served', 'are being served'], ans: 'C', ansText: 'C. is being served', trans: 'Thức ăn đang được phục vụ cho khách hàng hiện tại.', signs: ['Dấu hiệu: "currently" -> Hiện tại tiếp diễn', 'Chủ ngữ "The food" (không đếm được) -> is being served'] },
+            { id: 'g-6', text: 'The check-out counter ______ every night.', opts: ['is cleaned', 'cleans', 'is being cleaned', 'are cleaned'], ans: 'A', ansText: 'A. is cleaned', trans: 'Quầy thanh toán được dọn dẹp mỗi đêm.', signs: ['Dấu hiệu: "every night" -> Hiện tại đơn', 'Chủ ngữ "The check-out counter" (số ít) -> is cleaned'] },
+            { id: 'g-7', text: 'Fish ______ at the boat dock at the moment.', opts: ['is caught', 'catches', 'are being caught', 'are caught'], ans: 'C', ansText: 'C. are being caught', trans: 'Cá đang được đánh bắt ở bến tàu vào lúc này.', signs: ['Dấu hiệu: "at the moment" -> Hiện tại tiếp diễn', 'Chủ ngữ "Fish" (số nhiều) -> are being caught'] },
+            { id: 'g-8', text: 'The empty trays ______ every afternoon.', opts: ['is put away', 'are put away', 'are being put away', 'put away'], ans: 'B', ansText: 'B. are put away', trans: 'Những chiếc khay trống được cất đi mỗi buổi chiều.', signs: ['Dấu hiệu: "every afternoon" -> Hiện tại đơn', 'Chủ ngữ "The empty trays" (số nhiều) -> are put away'] },
+            { id: 'g-9', text: 'The box ______ by the staff right now.', opts: ['tapes', 'is taped', 'is being taped', 'are being taped'], ans: 'C', ansText: 'C. is being taped', trans: 'Chiếc hộp đang được dán băng keo bởi nhân viên ngay lúc này.', signs: ['Dấu hiệu: "right now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The box" (số ít) -> is being taped'] },
+            { id: 'g-10', text: 'The binder ______ in the office usually.', opts: ['is kept', 'keeps', 'is being kept', 'are kept'], ans: 'A', ansText: 'A. is kept', trans: 'Bìa hồ sơ thường được giữ trong văn phòng.', signs: ['Dấu hiệu: "usually" -> Hiện tại đơn', 'Chủ ngữ "The binder" (số ít) -> is kept'] },
+            { id: 'g-11', text: 'The ladder ______ against the fence now.', opts: ['leans', 'is leaned', 'is being leaned', 'are being leaned'], ans: 'C', ansText: 'C. is being leaned', trans: 'Cái thang đang được tựa vào hàng rào ngay bây giờ.', signs: ['Dấu hiệu: "now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The ladder" (số ít) -> is being leaned'] },
+            { id: 'g-12', text: 'The truck ______ with products every morning.', opts: ['load', 'is loaded', 'is being loaded', 'are loaded'], ans: 'B', ansText: 'B. is loaded', trans: 'Xe tải được chất đầy sản phẩm mỗi buổi sáng.', signs: ['Dấu hiệu: "every morning" -> Hiện tại đơn', 'Chủ ngữ "The truck" (số ít) -> is loaded'] },
+            { id: 'g-13', text: 'A presentation ______ to the team right now.', opts: ['gives', 'is given', 'is being given', 'are given'], ans: 'C', ansText: 'C. is being given', trans: 'Một bài thuyết trình đang được trình bày cho nhóm ngay lúc này.', signs: ['Dấu hiệu: "right now" -> Hiện tại tiếp diễn', 'Chủ ngữ "A presentation" (số ít) -> is being given'] },
+            { id: 'g-14', text: 'The apron ______ by the server every shift.', opts: ['is worn', 'wears', 'is being worn', 'are worn'], ans: 'A', ansText: 'A. is worn', trans: 'Tạp dề được mặc bởi người phục vụ mỗi ca làm.', signs: ['Dấu hiệu: "every shift" -> Hiện tại đơn', 'Chủ ngữ "The apron" (số ít) -> is worn'] },
+            { id: 'g-15', text: 'The scissors ______ away after use now.', opts: ['put', 'are being put', 'is being put', 'are put'], ans: 'B', ansText: 'B. are being put', trans: 'Cái kéo đang được cất đi sau khi sử dụng ngay bây giờ.', signs: ['Dấu hiệu: "now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The scissors" (số nhiều) -> are being put'] },
+            { id: 'g-16', text: 'New tiles ______ every year.', opts: ['install', 'are installed', 'is installed', 'are being installed'], ans: 'B', ansText: 'B. are installed', trans: 'Gạch mới được lắp đặt mỗi năm.', signs: ['Dấu hiệu: "every year" -> Hiện tại đơn', 'Chủ ngữ "New tiles" (số nhiều) -> are installed'] },
+            { id: 'g-17', text: 'The lake ______ at the moment.', opts: ['cleans', 'is cleaned', 'is being cleaned', 'are being cleaned'], ans: 'C', ansText: 'C. is being cleaned', trans: 'Hồ đang được làm sạch vào lúc này.', signs: ['Dấu hiệu: "at the moment" -> Hiện tại tiếp diễn', 'Chủ ngữ "The lake" (số ít) -> is being cleaned'] },
+            { id: 'g-18', text: 'The sink ______ by the employee usually.', opts: ['is fixed', 'fixes', 'is being fixed', 'are fixed'], ans: 'A', ansText: 'A. is fixed', trans: 'Bồn rửa thường được sửa bởi nhân viên.', signs: ['Dấu hiệu: "usually" -> Hiện tại đơn', 'Chủ ngữ "The sink" (số ít) -> is fixed'] },
+            { id: 'g-19', text: 'The board ______ by the teacher now.', opts: ['sweeps', 'is swept', 'is being swept', 'are swept'], ans: 'C', ansText: 'C. is being swept', trans: 'Bảng đang được quét dọn bởi giáo viên ngay bây giờ.', signs: ['Dấu hiệu: "now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The board" (số ít) -> is being swept'] },
+            { id: 'g-20', text: 'Important papers ______ to the audience every meeting.', opts: ['distribute', 'are distributed', 'is distributed', 'are being distributed'], ans: 'B', ansText: 'B. are distributed', trans: 'Những giấy tờ quan trọng được phân phát cho khán giả mỗi cuộc họp.', signs: ['Dấu hiệu: "every meeting" -> Hiện tại đơn', 'Chủ ngữ "Important papers" (số nhiều) -> are distributed'] },
+            { id: 'g-21', text: 'The photograph ______ right now.', opts: ['takes', 'is taken', 'is being taken', 'are being taken'], ans: 'C', ansText: 'C. is being taken', trans: 'Bức ảnh đang được chụp ngay lúc này.', signs: ['Dấu hiệu: "right now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The photograph" (số ít) -> is being taken'] },
+            { id: 'g-22', text: 'The key ______ by the receptionist usually.', opts: ['is kept', 'keeps', 'is being kept', 'are kept'], ans: 'A', ansText: 'A. is kept', trans: 'Chìa khóa thường được giữ bởi nhân viên lễ tân.', signs: ['Dấu hiệu: "usually" -> Hiện tại đơn', 'Chủ ngữ "The key" (số ít) -> is kept'] },
+            { id: 'g-23', text: 'The cake ______ to the customer at the moment.', opts: ['hands', 'is being handed', 'is handed', 'are being handed'], ans: 'B', ansText: 'B. is being handed', trans: 'Chiếc bánh đang được đưa cho khách hàng vào lúc này.', signs: ['Dấu hiệu: "at the moment" -> Hiện tại tiếp diễn', 'Chủ ngữ "The cake" (số ít) -> is being handed'] },
+            { id: 'g-24', text: 'Tasks ______ to the candidate every week.', opts: ['are assigned', 'assign', 'is assigned', 'are being assigned'], ans: 'A', ansText: 'A. are assigned', trans: 'Nhiệm vụ được giao cho ứng viên mỗi tuần.', signs: ['Dấu hiệu: "every week" -> Hiện tại đơn', 'Chủ ngữ "Tasks" (số nhiều) -> are assigned'] },
+            { id: 'g-25', text: 'The project ______ currently.', opts: ['plans', 'is planned', 'is being planned', 'are being planned'], ans: 'C', ansText: 'C. is being planned', trans: 'Dự án đang được lên kế hoạch hiện tại.', signs: ['Dấu hiệu: "currently" -> Hiện tại tiếp diễn', 'Chủ ngữ "The project" (số ít) -> is being planned'] },
+            { id: 'g-26', text: 'The basket ______ by the hiker every weekend.', opts: ['carries', 'is carried', 'is being carried', 'are carried'], ans: 'B', ansText: 'B. is carried', trans: 'Cái giỏ được mang theo bởi người đi bộ đường dài mỗi cuối tuần.', signs: ['Dấu hiệu: "every weekend" -> Hiện tại đơn', 'Chủ ngữ "The basket" (số ít) -> is carried'] },
+            { id: 'g-27', text: 'The budget ______ by the manager right now.', opts: ['approves', 'is approved', 'is being approved', 'are approved'], ans: 'C', ansText: 'C. is being approved', trans: 'Ngân sách đang được phê duyệt bởi người quản lý ngay lúc này.', signs: ['Dấu hiệu: "right now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The budget" (số ít) -> is being approved'] },
+            { id: 'g-28', text: 'Financial reports ______ every quarter.', opts: ['prepare', 'is prepared', 'are prepared', 'are being prepared'], ans: 'C', ansText: 'C. are prepared', trans: 'Báo cáo tài chính được chuẩn bị mỗi quý.', signs: ['Dấu hiệu: "every quarter" -> Hiện tại đơn', 'Chủ ngữ "Financial reports" (số nhiều) -> are prepared'] },
+            { id: 'g-29', text: 'The podium ______ by the speaker now.', opts: ['adjusts', 'is adjusted', 'is being adjusted', 'are being adjusted'], ans: 'C', ansText: 'C. is being adjusted', trans: 'Bục phát biểu đang được điều chỉnh bởi diễn giả ngay bây giờ.', signs: ['Dấu hiệu: "now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The podium" (số ít) -> is being adjusted'] },
+            { id: 'g-30', text: 'The graph ______ on the screen usually.', opts: ['is displayed', 'displays', 'is being displayed', 'are displayed'], ans: 'A', ansText: 'A. is displayed', trans: 'Biểu đồ thường được hiển thị trên màn hình.', signs: ['Dấu hiệu: "usually" -> Hiện tại đơn', 'Chủ ngữ "The graph" (số ít) -> is displayed'] },
+            { id: 'g-31', text: 'The furniture ______ to the doorway currently.', opts: ['moves', 'is being moved', 'is moved', 'are being moved'], ans: 'B', ansText: 'B. is being moved', trans: 'Đồ nội thất đang được di chuyển ra cửa ra vào hiện tại.', signs: ['Dấu hiệu: "currently" -> Hiện tại tiếp diễn', 'Chủ ngữ "The furniture" (không đếm được, số ít) -> is being moved'] },
+            { id: 'g-32', text: 'The painting ______ by the audience every exhibition.', opts: ['is pointed at', 'points at', 'is being pointed at', 'are pointed at'], ans: 'A', ansText: 'A. is pointed at', trans: 'Bức tranh được khán giả chỉ vào mỗi kỳ triển lãm.', signs: ['Dấu hiệu: "every exhibition" -> Hiện tại đơn', 'Chủ ngữ "The painting" (số ít) -> is pointed at'] },
+            { id: 'g-33', text: 'The cart ______ right now.', opts: ['pushes', 'is being pushed', 'is pushed', 'are pushed'], ans: 'B', ansText: 'B. is being pushed', trans: 'Xe đẩy đang được đẩy đi ngay lúc này.', signs: ['Dấu hiệu: "right now" -> Hiện tại tiếp diễn', 'Chủ ngữ "The cart" (số ít) -> is being pushed'] },
+            { id: 'g-34', text: 'The package ______ by the cashier every day.', opts: ['is received', 'receives', 'is being received', 'are received'], ans: 'A', ansText: 'A. is received', trans: 'Gói hàng được nhận bởi người thu ngân mỗi ngày.', signs: ['Dấu hiệu: "every day" -> Hiện tại đơn', 'Chủ ngữ "The package" (số ít) -> is received'] },
+            { id: 'g-35', text: 'The system ______ at the moment.', opts: ['maintains', 'is maintained', 'is being maintained', 'are being maintained'], ans: 'C', ansText: 'C. is being maintained', trans: 'Hệ thống đang được bảo trì vào lúc này.', signs: ['Dấu hiệu: "at the moment" -> Hiện tại tiếp diễn', 'Chủ ngữ "The system" (số ít) -> is being maintained'] }
+        ];
+
+        // --- DATA ĐÁP ÁN ĐÚNG ---
+        window.ANSWERS = {
+            'grammar-mcq': {}, // Được điền động
+            'chia-thi': {
+                'ct-1': 'is kept', 'ct-2': 'is being chopped up', 'ct-3': 'is swept', 'ct-4': 'is being held', 'ct-5': 'are caught',
+                'ct-6': 'is being emptied', 'ct-7': 'is usually poured', 'ct-8': 'is being loaded', 'ct-9': 'are served', 'ct-10': 'are being put away',
+                'ct-11': 'are organized', 'ct-12': 'is being hung', 'ct-13': 'are delivered', 'ct-14': 'are being distributed', 'ct-15': 'is cleaned',
+                'ct-16': 'is approved', 'ct-17': 'is being plugged in', 'ct-18': 'is usually tied', 'ct-19': 'is being carried', 'ct-20': 'are usually taken off',
+                'ct-21': 'is being prepared', 'ct-22': 'is maintained', 'ct-23': 'is being hired', 'ct-24': 'is being moved', 'ct-25': 'are reviewed',
+                'ct-26': 'is being adjusted', 'ct-27': 'are usually displayed', 'ct-28': 'are being polished', 'ct-29': 'are being installed', 'ct-30': 'is boiled',
+                'ct-31': 'is being given', 'ct-32': 'are assigned', 'ct-33': 'is being taped', 'ct-34': 'is being unloaded', 'ct-35': 'are received'
+            },
+            'hoan-thanh': {
+                'ht-1': 'are assigned', 'ht-2': 'is being prepared', 'ht-3': 'is being reviewed', 'ht-4': 'is approved', 'ht-5': 'are usually kept',
+                'ht-6': 'is being boiled', 'ht-7': 'are being chopped up', 'ht-8': 'are being served', 'ht-9': 'is cleaned', 'ht-10': 'are put away',
+                'ht-11': 'are caught', 'ht-12': 'is being tied', 'ht-13': 'are being unloaded', 'ht-14': 'are displayed', 'ht-15': 'are given',
+                'ht-16': 'is being held', 'ht-17': 'is being displayed', 'ht-18': 'is adjusted', 'ht-19': 'are being distributed', 'ht-20': 'is reviewed',
+                'ht-21': 'is being maintained', 'ht-22': 'is being leaned against', 'ht-23': 'is swept', 'ht-24': 'are kept', 'ht-25': 'are being installed',
+                'ht-26': 'are delivered', 'ht-27': 'is being taped', 'ht-28': 'are being organized', 'ht-29': 'is polished', 'ht-30': 'is being moved',
+                'ht-31': 'is being handed', 'ht-32': 'is being carried', 'ht-33': 'is planned', 'ht-34': 'is usually displayed', 'ht-35': 'is being pointed at'
+            },
+            'tim-loi': {
+                'tl-1': 'B', 'tl-2': 'B', 'tl-3': 'B', 'tl-4': 'B', 'tl-5': 'B', 'tl-6': 'B', 'tl-7': 'B', 'tl-8': 'B', 'tl-9': 'B', 'tl-10': 'B',
+                'tl-11': 'B', 'tl-12': 'B', 'tl-13': 'B', 'tl-14': 'B', 'tl-15': 'B', 'tl-16': 'B', 'tl-17': 'B', 'tl-18': 'B', 'tl-19': 'B', 'tl-20': 'B',
+                'tl-21': 'B', 'tl-22': 'B', 'tl-23': 'B', 'tl-24': 'B', 'tl-25': 'B', 'tl-26': 'B', 'tl-27': 'B', 'tl-28': 'B', 'tl-29': 'B', 'tl-30': 'B',
+                'tl-31': 'B', 'tl-32': 'B', 'tl-33': 'B', 'tl-34': 'B', 'tl-35': 'B'
+            }
+        };
+
+        // --- 1. DATA GIẢI THÍCH CHI TIẾT TÌM LỖI SAI ---
+        window.EXPLANATIONS_TIM_LOI = {
+            'tl-1': {
+                details: ['Chủ ngữ **"The sign"** (biển báo) là danh từ đếm được số ít.', 'Do đó, động từ to be đi kèm phải là "is" chứ không phải "are".', 'Thành phần phân từ hai "hung on" (được treo) đã chia chính xác.'],
+                correction: 'B (sửa "are" thành "is")',
+                translation: 'Biển báo đang được treo trên cửa.'
+            },
+            'tl-2': {
+                details: ['Dấu hiệu **"Right now"** cho biết câu ở thì Hiện tại tiếp diễn.', 'Cấu trúc bị động: S + am/is/are + being + V3/ed.', 'Động từ "adjust" chưa được chia ở dạng phân từ hai (thêm "-ed").'],
+                correction: 'B (sửa "is being adjust" thành "is being adjusted")',
+                translation: 'Ngay bây giờ, nhiệt độ đang được điều chỉnh bởi người quản lý.'
+            },
+            'tl-3': {
+                details: ['Dấu hiệu **"every evening"** cho biết câu ở thì Hiện tại đơn.', 'Cấu trúc bị động: S + am/is/are + V3/ed.', 'Động từ "clean" đang ở dạng nguyên thể, cần phải thêm "-ed" để tạo thành phân từ hai.'],
+                correction: 'B (sửa "are clean" thành "are cleaned")',
+                translation: 'Các chỗ ngồi được dọn dẹp mỗi buổi tối.'
+            },
+            'tl-4': {
+                details: ['Chủ ngữ **"Vegetables"** (rau củ) là danh từ số nhiều.', 'Trong cấu trúc bị động, to be đi kèm với chủ ngữ số nhiều phải là "are", không phải "is".'],
+                correction: 'B (sửa "is being" thành "are being")',
+                translation: 'Rau củ đang được thái nhỏ bởi người phục vụ.'
+            },
+            'tl-5': {
+                details: ['Dấu hiệu **"every day"** chỉ thì Hiện tại đơn.', 'Chủ ngữ **"The food"** (thức ăn) là vật chịu tác động (được phục vụ), nên phải dùng thể Bị động.', 'Dạng "is serving" là thể Chủ động tiếp diễn, không phù hợp ngữ nghĩa và ngữ pháp.'],
+                correction: 'B (sửa "is serving" thành "is served")',
+                translation: 'Thức ăn được phục vụ cho khách hàng mỗi ngày.'
+            },
+            'tl-6': {
+                details: ['Chủ ngữ **"The check-out counter"** (quầy thanh toán) là danh từ số ít.', 'Do đó, động từ to be đi kèm ở thì Hiện tại đơn phải là "is", chứ không phải "are".'],
+                correction: 'B (sửa "are" thành "is")',
+                translation: 'Quầy thanh toán được bảo trì mỗi ngày.'
+            },
+            'tl-7': {
+                details: ['Dấu hiệu **"every morning"** chỉ thì Hiện tại đơn.', 'Cấu trúc bị động HTĐ: S + is/are + V3/ed.', 'Động từ "catch" đang ở dạng nguyên thể, cần chuyển sang dạng phân từ hai bất quy tắc là "caught".'],
+                correction: 'B (sửa "is catch" thành "is caught")',
+                translation: 'Cá được đánh bắt ở bến tàu mỗi buổi sáng.'
+            },
+            'tl-8': {
+                details: ['Chủ ngữ **"The empty trays"** (những chiếc khay trống) là danh từ số nhiều.', 'Động từ to be đi kèm trong cấu trúc bị động hiện tại tiếp diễn phải là "are", không dùng "is".'],
+                correction: 'B (sửa "is being" thành "are being")',
+                translation: 'Những chiếc khay trống đang được thu dọn ngay lúc này.'
+            },
+            'tl-9': {
+                details: ['Dấu hiệu **"at the moment"** (ngay lúc này) yêu cầu sử dụng thì Hiện tại tiếp diễn.', 'Cấu trúc bị động HTTD: S + am/is/are + being + V3/ed.', 'Trong câu thiếu mất từ "being".'],
+                correction: 'B (sửa "is taped" thành "is being taped")',
+                translation: 'Chiếc hộp đang được dán băng keo bởi nhân viên ngay lúc này.'
+            },
+            'tl-10': {
+                details: ['Dấu hiệu **"usually"** chỉ thì Hiện tại đơn.', 'Chủ ngữ **"The binder"** (bìa hồ sơ) phải chia ở thể Bị động (được giữ).', 'Dạng "is keeping" là Chủ động tiếp diễn, sai hoàn toàn về thì và thể. Cần dùng cấu trúc Bị động HTĐ (is + V3).'],
+                correction: 'B (sửa "is keeping" thành "is kept")',
+                translation: 'Bìa hồ sơ thường được cất giữ trong văn phòng.'
+            },
+            'tl-11': {
+                details: ['Dấu hiệu **"right now"** chỉ thì Hiện tại tiếp diễn.', 'Cấu trúc bị động HTTD: S + is/are + being + V3/ed.', 'Từ "is lean" sai cả về thì (thiếu "being") và dạng động từ (chưa thêm "-ed").'],
+                correction: 'B (sửa "is lean" thành "is being leaned")',
+                translation: 'Cái thang đang được tựa vào hàng rào ngay lúc này.'
+            },
+            'tl-12': {
+                details: ['Dấu hiệu **"now"** chỉ thì Hiện tại tiếp diễn.', 'Cấu trúc bị động HTTD: S + is/are + being + V3/ed.', 'Động từ "load" đang ở nguyên thể, cần thêm "-ed" thành phân từ hai.'],
+                correction: 'B (sửa "is being load" thành "is being loaded")',
+                translation: 'Xe tải đang được chất đầy sản phẩm ngay bây giờ.'
+            },
+            'tl-13': {
+                details: ['Dấu hiệu **"every quarter"** chỉ thì Hiện tại đơn.', 'Cấu trúc bị động HTĐ: S + is/are + V3/ed.', 'Động từ "give" phải đổi thành phân từ hai bất quy tắc là "given".'],
+                correction: 'B (sửa "is give" thành "is given")',
+                translation: 'Một bài thuyết trình được trình bày cho nhóm mỗi quý.'
+            },
+            'tl-14': {
+                details: ['Dấu hiệu **"currently"** chỉ thì Hiện tại tiếp diễn.', 'Trong cấu trúc Bị động, động từ chính luôn phải ở dạng Phân từ hai (V3/ed).', 'Động từ "wear" phải chuyển thành "worn" chứ không giữ nguyên.'],
+                correction: 'B (sửa "is being wear" thành "is being worn")',
+                translation: 'Tạp dề đang được mặc bởi người phục vụ hiện tại.'
+            },
+            'tl-15': {
+                details: ['Chủ ngữ **"The scissors"** (cái kéo) luôn được coi là danh từ số nhiều trong tiếng Anh.', 'Do đó, động từ to be đi kèm phải là "are", không phải "is".'],
+                correction: 'B (sửa "is" thành "are")',
+                translation: 'Cái kéo được cất đi sau khi sử dụng.'
+            },
+            'tl-16': {
+                details: ['Chủ ngữ **"The roof materials"** (vật liệu lợp mái) là danh từ số nhiều.', 'Động từ to be đi kèm trong cấu trúc tiếp diễn phải là "are", không dùng "is".'],
+                correction: 'B (sửa "is being" thành "are being")',
+                translation: 'Vật liệu lợp mái đang được lắp đặt ngay lúc này.'
+            },
+            'tl-17': {
+                details: ['Dấu hiệu **"every year"** chỉ thì Hiện tại đơn.', 'Cấu trúc bị động HTĐ: S + is/are + V3/ed.', 'Động từ "clean" đang ở dạng nguyên thể, cần thêm "-ed" thành "cleaned".'],
+                correction: 'B (sửa "is clean" thành "is cleaned")',
+                translation: 'Hồ nước được làm sạch mỗi năm.'
+            },
+            'tl-18': {
+                details: ['Chủ ngữ **"The sink"** (bồn rửa) là danh từ số ít.', 'Động từ to be đi kèm phải là "is", không thể dùng "are".'],
+                correction: 'B (sửa "are" thành "is")',
+                translation: 'Bồn rửa được sửa chữa bởi nhân viên.'
+            },
+            'tl-19': {
+                details: ['Dấu hiệu **"now"** chỉ thì Hiện tại tiếp diễn.', 'Cấu trúc Bị động HTTD yêu cầu động từ chính phải ở dạng phân từ hai (V3/ed).', 'Động từ bất quy tắc "sweep" phải chuyển thành "swept".'],
+                correction: 'B (sửa "is being sweep" thành "is being swept")',
+                translation: 'Bảng đang được quét dọn bởi giáo viên bây giờ.'
+            },
+            'tl-20': {
+                details: ['Chủ ngữ **"Important papers"** (những giấy tờ quan trọng) là danh từ số nhiều.', 'Động từ to be đi kèm phải là "are", không thể dùng "is".'],
+                correction: 'B (sửa "is" thành "are")',
+                translation: 'Những giấy tờ quan trọng được phân phát cho khán giả.'
+            },
+            'tl-21': {
+                details: ['Chủ ngữ **"The photograph"** (bức ảnh) là danh từ số ít.', 'Trong thì HTTD dạng bị động, to be phải dùng "is being", không dùng "are being".'],
+                correction: 'B (sửa "are being" thành "is being")',
+                translation: 'Bức ảnh đang được chụp ngay lúc này.'
+            },
+            'tl-22': {
+                details: ['Câu mô tả sự thật/hành động thường xuyên nên dùng Bị động Hiện tại đơn (S + is/are + V3/ed).', 'Động từ "keep" phải chuyển thành phân từ hai bất quy tắc là "kept".'],
+                correction: 'B (sửa "is keep" thành "is kept")',
+                translation: 'Chìa khóa được giữ bởi nhân viên lễ tân.'
+            },
+            'tl-23': {
+                details: ['Chủ ngữ **"The cake"** (chiếc bánh) là danh từ số ít.', 'Động từ to be đi kèm ở Hiện tại đơn phải là "is", không dùng "are".'],
+                correction: 'B (sửa "are" thành "is")',
+                translation: 'Chiếc bánh được đưa cho khách hàng.'
+            },
+            'tl-24': {
+                details: ['Dấu hiệu **"every week"** chỉ thì Hiện tại đơn.', 'Cấu trúc bị động HTĐ: S + is/are + V3/ed.', 'Động từ "assign" đang ở dạng nguyên thể, cần thêm "-ed" thành "assigned".'],
+                correction: 'B (sửa "are assign" thành "are assigned")',
+                translation: 'Nhiệm vụ được giao cho ứng viên mỗi tuần.'
+            },
+            'tl-25': {
+                details: ['Chủ ngữ **"The project"** (dự án) là danh từ số ít.', 'Động từ to be đi kèm trong HTTD phải là "is being", không dùng "are being".'],
+                correction: 'B (sửa "are being" thành "is being")',
+                translation: 'Dự án đang được lên kế hoạch hiện tại.'
+            },
+            'tl-26': {
+                details: ['Dấu hiệu **"now"** chỉ thì Hiện tại tiếp diễn.', 'Cấu trúc Bị động HTTD: S + am/is/are + being + V3/ed.', 'Từ "is carry" thiếu "being" và động từ chưa chia phân từ hai.'],
+                correction: 'B (sửa "is carry" thành "is being carried")',
+                translation: 'Cái giỏ đang được mang bởi người đi bộ đường dài bây giờ.'
+            },
+            'tl-27': {
+                details: ['Dấu hiệu **"right now"** chỉ thì Hiện tại tiếp diễn.', 'Cấu trúc Bị động HTTD yêu cầu động từ chính ở dạng phân từ hai (V3/ed).', 'Động từ "approve" cần thêm "-d" thành "approved".'],
+                correction: 'B (sửa "is being approve" thành "is being approved")',
+                translation: 'Ngân sách đang được phê duyệt bởi người quản lý ngay lúc này.'
+            },
+            'tl-28': {
+                details: ['Chủ ngữ **"Financial reports"** (báo cáo tài chính) là danh từ số nhiều.', 'Động từ to be đi kèm phải là "are", không thể dùng "is".'],
+                correction: 'B (sửa "is" thành "are")',
+                translation: 'Báo cáo tài chính được chuẩn bị mỗi quý.'
+            },
+            'tl-29': {
+                details: ['Chủ ngữ **"The podium"** (bục phát biểu) là danh từ số ít.', 'Động từ to be đi kèm phải là "is", không thể dùng "are".'],
+                correction: 'B (sửa "are" thành "is")',
+                translation: 'Bục phát biểu được điều chỉnh bởi diễn giả.'
+            },
+            'tl-30': {
+                details: ['Dấu hiệu **"now"** chỉ thì Hiện tại tiếp diễn.', 'Trong cấu trúc Bị động, động từ chính luôn ở dạng Phân từ hai.', 'Động từ "display" cần thêm "-ed" thành "displayed".'],
+                correction: 'B (sửa "is being display" thành "is being displayed")',
+                translation: 'Biểu đồ đang được hiển thị trên màn hình bây giờ.'
+            },
+            'tl-31': {
+                details: ['Chủ ngữ **"The furniture"** (đồ nội thất) là danh từ không đếm được, luôn chia theo ngôi thứ ba số ít.', 'Động từ to be đi kèm phải là "is", không thể dùng "are".'],
+                correction: 'B (sửa "are" thành "is")',
+                translation: 'Đồ nội thất được di chuyển ra cửa ra vào.'
+            },
+            'tl-32': {
+                details: ['Dấu hiệu **"currently"** chỉ thì Hiện tại tiếp diễn.', 'Câu thiếu thành phần "being" và động từ "point" chưa thêm "-ed". Cần cấu trúc đầy đủ: is + being + pointed.'],
+                correction: 'B (sửa "is point at" thành "is being pointed at")',
+                translation: 'Bức tranh đang được khán giả chỉ vào hiện tại.'
+            },
+            'tl-33': {
+                details: ['Chủ ngữ **"The cart"** (xe đẩy) là danh từ số ít.', 'Động từ to be đi kèm trong HTTD phải là "is being", không thể dùng "are being".'],
+                correction: 'B (sửa "are being" thành "is being")',
+                translation: 'Xe đẩy đang được đẩy đi ngay lúc này.'
+            },
+            'tl-34': {
+                details: ['Dấu hiệu **"every day"** chỉ thì Hiện tại đơn.', 'Trong cấu trúc bị động (S + is/are + V3/ed), động từ "receive" phải thêm "-d" thành "received".'],
+                correction: 'B (sửa "is receive" thành "is received")',
+                translation: 'Gói hàng được nhận bởi người thu ngân mỗi ngày.'
+            },
+            'tl-35': {
+                details: ['Chủ ngữ **"The system"** (hệ thống) là danh từ số ít.', 'Động từ to be đi kèm trong HTTD phải là "is being", không thể dùng "are being".'],
+                correction: 'B (sửa "are being" thành "is being")',
+                translation: 'Hệ thống đang được bảo trì vào lúc này.'
+            }
+        };
+
+        // --- 2. DATA GIẢI THÍCH CHI TIẾT CHIA THÌ ---
+        const chiaThiDataRaw = [
+            ['ct-1', 'The key', 'số ít', 'every day', 'Hiện tại đơn', 'is kept', 'Chìa khóa được giữ trong ngăn kéo mỗi ngày.'],
+            ['ct-2', 'The vegetable', 'số ít', 'right now', 'Hiện tại tiếp diễn', 'is being chopped up', 'Rau củ đang được thái nhỏ ngay bây giờ.'],
+            ['ct-3', 'The floor', 'số ít', 'every morning', 'Hiện tại đơn', 'is swept', 'Sàn nhà được quét mỗi sáng.'],
+            ['ct-4', 'A presentation', 'số ít', 'currently', 'Hiện tại tiếp diễn', 'is being held', 'Một buổi thuyết trình đang được tổ chức tại trung tâm hiện tại.'],
+            ['ct-5', 'Fish', 'số nhiều', 'every morning', 'Hiện tại đơn', 'are caught', 'Cá được đánh bắt ở bến tàu mỗi buổi sáng.'],
+            ['ct-6', 'The tray', 'số ít', 'now', 'Hiện tại tiếp diễn', 'is being emptied', 'Chiếc khay đang được làm sạch bởi nhân viên ngay bây giờ.'],
+            ['ct-7', 'Water', 'không đếm được', 'usually', 'Hiện tại đơn', 'is usually poured', 'Nước thường được đổ vào bồn rửa.'],
+            ['ct-8', 'The box', 'số ít', 'right now', 'Hiện tại tiếp diễn', 'is being loaded', 'Chiếc hộp đang được chất lên xe tải ngay lúc này.'],
+            ['ct-9', 'Meals', 'số nhiều', 'every day', 'Hiện tại đơn', 'are served', 'Các bữa ăn được phục vụ cho khách hàng mỗi ngày.'],
+            ['ct-10', 'The scissors', 'số nhiều', 'at the moment', 'Hiện tại tiếp diễn', 'are being put away', 'Cái kéo đang được cất đi trong văn phòng lúc này.'],
+            ['ct-11', 'Materials', 'số nhiều', 'every week', 'Hiện tại đơn', 'are organized', 'Tài liệu được sắp xếp trong bìa hồ sơ mỗi tuần.'],
+            ['ct-12', 'The picture', 'số ít', 'currently', 'Hiện tại tiếp diễn', 'is being hung', 'Bức tranh đang được treo trên tường hiện tại.'],
+            ['ct-13', 'Packages', 'số nhiều', 'every afternoon', 'Hiện tại đơn', 'are delivered', 'Các gói hàng được giao đến cửa mỗi buổi chiều.'],
+            ['ct-14', 'Papers', 'số nhiều', 'right now', 'Hiện tại tiếp diễn', 'are being distributed', 'Giấy tờ đang được phân phát cho khán giả ngay lúc này.'],
+            ['ct-15', 'The check-out counter', 'số ít', 'every night', 'Hiện tại đơn', 'is cleaned', 'Quầy thanh toán được lau dọn bởi thu ngân mỗi đêm.'],
+            ['ct-16', 'The budget', 'số ít', 'every quarter', 'Hiện tại đơn', 'is approved', 'Ngân sách được phê duyệt bởi quản lý mỗi quý.'],
+            ['ct-17', 'The screen', 'số ít', 'at the moment', 'Hiện tại tiếp diễn', 'is being plugged in', 'Màn hình đang được cắm điện vào lúc này.'],
+            ['ct-18', 'The boat', 'số ít', 'usually', 'Hiện tại đơn', 'is usually tied', 'Chiếc thuyền thường được buộc vào bến đỗ.'],
+            ['ct-19', 'The basket', 'số ít', 'now', 'Hiện tại tiếp diễn', 'is being carried', 'Cái giỏ đang được mang đi bởi người đi bộ đường dài bây giờ.'],
+            ['ct-20', 'Hats', 'số nhiều', 'usually', 'Hiện tại đơn', 'are usually taken off', 'Mũ thường được cởi ra khi vào trong trường học.'],
+            ['ct-21', 'The plan', 'số ít', 'right now', 'Hiện tại tiếp diễn', 'is being prepared', 'Kế hoạch đang được chuẩn bị bởi nhóm ngay lúc này.'],
+            ['ct-22', 'The system', 'số ít', 'every year', 'Hiện tại đơn', 'is maintained', 'Hệ thống được bảo trì mỗi năm.'],
+            ['ct-23', 'A new candidate', 'số ít', 'currently', 'Hiện tại tiếp diễn', 'is being hired', 'Một ứng viên mới đang được thuê cho vị trí này hiện tại.'],
+            ['ct-24', 'Furniture', 'không đếm được', 'at the moment', 'Hiện tại tiếp diễn', 'is being moved', 'Đồ nội thất đang được di chuyển đến trung tâm vào lúc này.'],
+            ['ct-25', 'Application forms', 'số nhiều', 'every morning', 'Hiện tại đơn', 'are reviewed', 'Đơn ứng tuyển được xem xét mỗi sáng.'],
+            ['ct-26', 'The podium', 'số ít', 'right now', 'Hiện tại tiếp diễn', 'is being adjusted', 'Bục phát biểu đang được điều chỉnh bởi diễn giả ngay lúc này.'],
+            ['ct-27', 'Products', 'số nhiều', 'usually', 'Hiện tại đơn', 'are usually displayed', 'Sản phẩm thường được trưng bày trên quầy.'],
+            ['ct-28', 'The shoes', 'số nhiều', 'at the moment', 'Hiện tại tiếp diễn', 'are being polished', 'Những đôi giày đang được đánh bóng vào lúc này.'],
+            ['ct-29', 'New tiles', 'số nhiều', 'currently', 'Hiện tại tiếp diễn', 'are being installed', 'Gạch mới đang được lắp đặt trên mái nhà hiện tại.'],
+            ['ct-30', 'Food', 'không đếm được', 'every day', 'Hiện tại đơn', 'is boiled', 'Thức ăn được luộc trong bếp mỗi ngày.'],
+            ['ct-31', 'A presentation', 'số ít', 'now', 'Hiện tại tiếp diễn', 'is being given', 'Một bài thuyết trình đang được trình bày cho nhóm bây giờ.'],
+            ['ct-32', 'Tasks', 'số nhiều', 'every Monday', 'Hiện tại đơn', 'are assigned', 'Nhiệm vụ được giao cho nhân viên mỗi thứ Hai.'],
+            ['ct-33', 'The box', 'số ít', 'right now', 'Hiện tại tiếp diễn', 'is being taped', 'Chiếc hộp đang được dán băng keo ngay lúc này.'],
+            ['ct-34', 'The truck', 'số ít', 'at the moment', 'Hiện tại tiếp diễn', 'is being unloaded', 'Xe tải đang được dỡ hàng vào lúc này.'],
+            ['ct-35', 'Calls', 'số nhiều', 'every day', 'Hiện tại đơn', 'are received', 'Các cuộc gọi được tiếp nhận bởi lễ tân mỗi ngày.']
+        ];
+
+        window.EXPLANATIONS_CHIA_THI = {};
+        chiaThiDataRaw.forEach(item => {
+            const [id, subject, subType, timeHint, tense, ans, trans] = item;
+            window.EXPLANATIONS_CHIA_THI[id] = {
+                details: [
+                    `Dấu hiệu nhận biết: **"${timeHint}"** -> Câu cần chia ở thì **${tense}**.`,
+                    `Chủ ngữ **"${subject}"** là danh từ ${subType}.`,
+                    `Áp dụng cấu trúc Bị động, ta chia động từ thành **"${ans}"**.`
+                ],
+                correctAnswer: ans,
+                translation: trans
+            };
+        });
+
+        // --- 3. DATA GIẢI THÍCH CHI TIẾT HOÀN THÀNH ĐOẠN VĂN ---
+        const hoanThanhDataRaw = [
+            ['ht-1', 'tasks', 'số nhiều', 'every Monday', 'Hiện tại đơn', 'are assigned', 'Nhiệm vụ được giao cho nhóm mỗi thứ Hai.'],
+            ['ht-2', 'a new project', 'số ít', 'Currently', 'Hiện tại tiếp diễn', 'is being prepared', 'Hiện tại, một dự án mới đang được chuẩn bị bởi nhân viên.'],
+            ['ht-3', 'The financial report', 'số ít', 'right now', 'Hiện tại tiếp diễn', 'is being reviewed', 'Báo cáo tài chính đang được quản lý xem xét ngay lúc này.'],
+            ['ht-4', 'the budget', 'số ít', 'Every quarter', 'Hiện tại đơn', 'is approved', 'Mỗi quý, ngân sách được phê duyệt.'],
+            ['ht-5', 'Important materials', 'số nhiều', 'usually', 'Hiện tại đơn', 'are usually kept', 'Các tài liệu quan trọng thường được giữ trong bìa hồ sơ.'],
+            ['ht-6', 'food', 'không đếm được', 'now', 'Hiện tại tiếp diễn', 'is being boiled', 'Bây giờ, thức ăn đang được luộc trong bếp.'],
+            ['ht-7', 'The vegetables', 'số nhiều', 'ngữ cảnh tiếp diễn', 'Hiện tại tiếp diễn', 'are being chopped up', 'Rau củ đang được nhân viên phục vụ thái nhỏ.'],
+            ['ht-8', 'meals', 'số nhiều', 'ngữ cảnh tiếp diễn', 'Hiện tại tiếp diễn', 'are being served', 'Trong khi đó, các bữa ăn đang được phục vụ cho khách hàng.'],
+            ['ht-9', 'the check-out counter', 'số ít', 'Every evening', 'Hiện tại đơn', 'is cleaned', 'Mỗi tối, quầy thanh toán được thu ngân dọn dẹp.'],
+            ['ht-10', 'The empty trays', 'số nhiều', 'ngữ cảnh thói quen', 'Hiện tại đơn', 'are put away', 'Những chiếc khay trống được cất đi sau khi sử dụng.'],
+            ['ht-11', 'fish', 'số nhiều', 'every morning', 'Hiện tại đơn', 'are caught', 'Tại bến thuyền mỗi sáng, cá được đánh bắt bởi công nhân.'],
+            ['ht-12', 'the boat', 'số ít', 'Right now', 'Hiện tại tiếp diễn', 'is being tied', 'Ngay lúc này, chiếc thuyền đang được buộc vào lan can.'],
+            ['ht-13', 'The baskets', 'số nhiều', 'at the moment', 'Hiện tại tiếp diễn', 'are being unloaded', 'Các giỏ hàng đang được dỡ xuống khỏi thuyền vào lúc này.'],
+            ['ht-14', 'the fish', 'số nhiều', 'thói quen sau đó', 'Hiện tại đơn', 'are displayed', 'Sau đó, cá được trưng bày trên quầy.'],
+            ['ht-15', 'Customers', 'số nhiều', 'every day', 'Hiện tại đơn', 'are given', 'Khách hàng được cung cấp sản phẩm tươi mỗi ngày.'],
+            ['ht-16', 'a presentation', 'số ít', 'currently', 'Hiện tại tiếp diễn', 'is being held', 'Hiện tại, một bài thuyết trình đang được tổ chức.'],
+            ['ht-17', 'The graph', 'số ít', 'right now', 'Hiện tại tiếp diễn', 'is being displayed', 'Biểu đồ đang được hiển thị trên màn hình ngay lúc này.'],
+            ['ht-18', 'the podium', 'số ít', 'Every time', 'Hiện tại đơn', 'is adjusted', 'Mỗi lần, bục phát biểu được điều chỉnh cho người nói.'],
+            ['ht-19', 'The presentation materials', 'số nhiều', 'ngữ cảnh hiện tại', 'Hiện tại tiếp diễn', 'are being distributed', 'Tài liệu thuyết trình đang được phân phát cho khán giả.'],
+            ['ht-20', 'the plan', 'số ít', 'ngữ cảnh thói quen', 'Hiện tại đơn', 'is reviewed', 'Cuối cùng, kế hoạch được nhóm xem xét.'],
+            ['ht-21', 'the fence', 'số ít', 'right now', 'Hiện tại tiếp diễn', 'is being maintained', 'Bên ngoài trường học ngay lúc này, hàng rào đang được bảo trì.'],
+            ['ht-22', 'The ladder', 'số ít', 'currently', 'Hiện tại tiếp diễn', 'is being leaned against', 'Cái thang đang được tựa vào tường hiện tại.'],
+            ['ht-23', 'the yard', 'số ít', 'Every day', 'Hiện tại đơn', 'is swept', 'Mỗi ngày, sân được nhân viên quét dọn.'],
+            ['ht-24', 'The scissors', 'số nhiều', 'ngữ cảnh thói quen', 'Hiện tại đơn', 'are kept', 'Những cái kéo được giữ an toàn trong văn phòng.'],
+            ['ht-25', 'New tiles', 'số nhiều', 'at the moment', 'Hiện tại tiếp diễn', 'are being installed', 'Gạch mới đang được lắp đặt trên mái nhà vào lúc này.'],
+            ['ht-26', 'packages', 'số nhiều', 'every morning', 'Hiện tại đơn', 'are delivered', 'Tại cửa hàng, các gói hàng được giao mỗi sáng.'],
+            ['ht-27', 'a box', 'số ít', 'Right now', 'Hiện tại tiếp diễn', 'is being taped', 'Ngay lúc này, một chiếc hộp đang được nhân viên dán lại.'],
+            ['ht-28', 'The products', 'số nhiều', 'currently', 'Hiện tại tiếp diễn', 'are being organized', 'Sản phẩm đang được sắp xếp trên kệ hiện tại.'],
+            ['ht-29', 'the floor', 'số ít', 'Every afternoon', 'Hiện tại đơn', 'is polished', 'Mỗi buổi chiều, sàn nhà được đánh bóng.'],
+            ['ht-30', 'The cart', 'số ít', 'at the moment', 'Hiện tại tiếp diễn', 'is being moved', 'Xe đẩy đang được di chuyển ra cửa vào lúc này.'],
+            ['ht-31', 'a cake', 'số ít', 'right now', 'Hiện tại tiếp diễn', 'is being handed', 'Trong chuyến dã ngoại, một chiếc bánh đang được đưa cho ứng viên ngay lúc này.'],
+            ['ht-32', 'The basket', 'số ít', 'currently', 'Hiện tại tiếp diễn', 'is being carried', 'Cái giỏ đang được mang ra hồ hiện tại.'],
+            ['ht-33', 'this outdoor event', 'số ít', 'Every year', 'Hiện tại đơn', 'is planned', 'Mỗi năm, sự kiện ngoài trời này được lên kế hoạch bởi quản lý.'],
+            ['ht-34', 'The photograph', 'số ít', 'usually', 'Hiện tại đơn', 'is usually displayed', 'Bức ảnh thường được trưng bày trên bảng.'],
+            ['ht-35', 'The beautiful painting', 'số ít', 'now', 'Hiện tại tiếp diễn', 'is being pointed at', 'Bức tranh đẹp đang được mọi người chỉ vào lúc này.']
+        ];
+
+        window.EXPLANATIONS_HOAN_THANH = {};
+        hoanThanhDataRaw.forEach(item => {
+            const [id, subject, subType, timeHint, tense, ans, trans] = item;
+            window.EXPLANATIONS_HOAN_THANH[id] = {
+                details: [
+                    `Dựa vào dấu hiệu/ngữ cảnh: **"${timeHint}"** -> Sử dụng thì **${tense}**.`,
+                    `Chủ ngữ **"${subject}"** là danh từ ${subType}.`,
+                    `Áp dụng cấu trúc Bị động, ta chia động từ thành **"${ans}"**.`
+                ],
+                correctAnswer: ans,
+                translation: trans
+            };
+        });
+
+        // --- 4. DATA GIẢI THÍCH CHI TIẾT TRẮC NGHIỆM NGỮ PHÁP ---
+        window.EXPLANATIONS = {}; 
+        mcqQuestionsData.forEach(q => {
+            window.ANSWERS['grammar-mcq'][q.id] = q.ans;
+            // Xử lý lại string mảng signs để hiển thị in đậm (markdown) đồng bộ với giao diện
+            const formattedSigns = q.signs.map(s => {
+                return s.replace('Dấu hiệu:', '**Dấu hiệu:**').replace('Chủ ngữ', '**Chủ ngữ**');
+            });
+            window.EXPLANATIONS[q.id] = {
+                details: formattedSigns,
+                correctAnswer: q.ansText,
+                translation: q.trans
+            };
+        });
+
+        const escapeHtml = (unsafe) => {
+            return (unsafe || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        };
+
+        // --- HÀM RENDER GIẢI THÍCH ĐỒNG NHẤT (MỚI) ---
+        function renderExplanation(questionId, userAnswer, isCorrect, category) {
+            if (!window.isSubmitted) return '';
+            
+            let data;
+            if (category === 'tim-loi') data = window.EXPLANATIONS_TIM_LOI[questionId];
+            else if (category === 'grammar-mcq') data = window.EXPLANATIONS[questionId];
+            else if (category === 'chia-thi') data = window.EXPLANATIONS_CHIA_THI[questionId];
+            else if (category === 'hoan-thanh') data = window.EXPLANATIONS_HOAN_THANH[questionId];
+
+            if (!data) return ''; // Fallback
+
+            // Xử lý thanh tiêu đề đúng sai
+            let headerStatus = '';
+            if (userAnswer === undefined || userAnswer === null || userAnswer.toString().trim() === '') {
+                headerStatus = `<p class="text-red-600 font-bold flex items-center"><svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg> Bạn chưa làm câu này. (Tính là sai)</p>`;
+            } else if (!isCorrect) {
+                headerStatus = `<p class="text-red-600 font-bold flex items-center"><svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg> Đáp án bạn chọn chưa chính xác.</p>`;
+            } else {
+                headerStatus = `<p class="text-green-600 font-bold flex items-center"><svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Bạn đã làm đúng!</p>`;
+            }
+
+            let correctText = category === 'tim-loi' ? data.correction : data.correctAnswer;
+            
+            // Hàm chuyển đổi Markdown in đậm cơ bản sang tag strong của html
+            const formatBullet = (text) => text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900">$1</strong>');
+
+            // Cấu trúc render áp dụng chung chuẩn 100% cho 4 chuyên mục
+            return `
+            <div class="mt-5 bg-[#f8fbff] border border-blue-100/80 rounded-xl p-5 text-[15px] shadow-sm animate-fade-in w-full text-left">
+                <div class="mb-4 text-[16px]">
+                    ${headerStatus}
+                </div>
+                <div class="flex items-center text-[#1e3a8a] font-bold mb-3">
+                    <svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Giải thích chi tiết:
+                </div>
+                <ul class="space-y-3 ml-2 text-gray-700 leading-relaxed text-left">
+                    ${data.details.map(d => `<li class="flex items-start"><span class="text-[#60a5fa] font-bold text-lg mr-2.5 leading-none mt-[2px]">•</span><span>${formatBullet(d)}</span></li>`).join('')}
+                </ul>
+                <p class="font-bold text-[#15803d] mt-5 text-[16px] ml-2 text-left">⇒ Đáp án đúng: ${correctText}</p>
+                <div class="mt-5 bg-[#f0f4fa] p-4 rounded-lg border border-[#dbeafe] text-left">
+                    <p class="text-gray-800"><span class="font-bold text-[#1e3a8a] mr-2">Dịch nghĩa:</span> <em>"${data.translation}"</em></p>
+                </div>
+            </div>`;
+        }
+
+        // --- GLOBAL STATE ---
+        let activeTabId = 'grammar'; 
+        let splitRatio = 50;
+
+        // --- DOM ELEMENTS ---
+        const tabsContainer = document.getElementById('tabs-container');
+        const headerTitle = document.getElementById('header-title');
+        const headerSubtitle = document.getElementById('header-subtitle');
+        const leftPanel = document.getElementById('left-panel');
+        const rightPanel = document.getElementById('right-panel');
+        const resizer = document.getElementById('resizer');
+        const mainContainer = document.getElementById('main-container');
+
+        // Hàm hỗ trợ render Input để điền từ
+        const renderInlineInput = (id, width, answerData) => {
+            const val = escapeHtml(window.appState.inputs[id] || '');
+            const correctVal = answerData[id];
+            let validAnswers = correctVal.split('|');
+            let isCorrect = validAnswers.some(ans => val.trim().toLowerCase() === ans.toLowerCase());
+            let displayCorrect = validAnswers[0];
+            let inputClass = `w-[${width}px] h-[36px] border-b-[3px] outline-none text-center px-2 font-medium align-middle inline-block mx-1 transition-colors `;
+            let feedbackHtml = '';
+            if (window.isSubmitted) {
+                if (isCorrect) inputClass += 'bg-green-50 border-green-500 text-green-700 font-bold';
+                else {
+                    inputClass += 'bg-red-50 border-red-500 text-red-700 line-through';
+                    feedbackHtml = `<span class="text-green-600 font-bold text-[15px] mx-1 border-b-[3px] border-green-500 px-2 leading-[36px] inline-block align-middle">${displayCorrect}</span>`;
+                }
+            } else inputClass += 'bg-[#eef2ff] border-[#c7d2fe] focus:border-[#5850ec] text-[#312e81]';
+            return `<input type="text" id="${id}" value="${val}" class="${inputClass}" ${window.isSubmitted ? 'readonly' : ''} autocomplete="off" autocorrect="off">${feedbackHtml}`;
+        };
+
+        const TABS_DATA = [
+            {
+                id: 'grammar', label: 'Ngữ pháp', title: 'GRAMMAR', subtitle: 'PASSIVE VOICE: PRESENT TENSES',
+                leftContent: `
+                <div class="p-6 bg-white min-h-full">
+                    <!-- HEADER KIẾN THỨC TRỌNG TÂM -->
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0 flex items-center text-[#ea580c] font-bold text-[16px] tracking-wide uppercase">
+                        <svg class="w-5 h-5 mr-2 text-[#ea580c]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                        KIẾN THỨC TRỌNG TÂM
+                    </div>
+
+                    <h2 class="text-[22px] font-bold text-[#ea580c] mb-3 uppercase">PASSIVE VOICE (CÂU BỊ ĐỘNG)</h2>
+                    
+                    <!-- BOX KHÁI NIỆM -->
+                    <div class="text-[16.5px] mb-6 leading-relaxed bg-[#f4f7fb] p-5 rounded-xl border border-blue-100 shadow-sm">
+                        <p class="mb-4 text-gray-700">
+                            <strong class="text-[#3b439c] text-[18px]">Khái niệm:</strong> Câu bị động là câu mà chủ ngữ là người hay vật <strong class="text-gray-800">chịu tác động</strong> của hành động. Ta dùng câu bị động khi muốn nhấn mạnh đến đối tượng bị tác động.
+                        </p>
+                        <p class="flex items-center">
+                            <strong class="text-[#3b439c] text-[18px] mr-3">Quy tắc chung:</strong> 
+                            <span class="bg-[#fef08a] px-3 py-1 rounded-md text-black font-bold text-[17px]">BE + V3 / V-ed</span>
+                        </p>
+                    </div>
+
+                    <!-- SƠ ĐỒ CHUYỂN ĐỔI -->
+                    <div class="mb-8 p-6 bg-white border border-gray-200 rounded-2xl shadow-sm">
+                        <!-- Flex Container for Diagram -->
+                        <div class="relative w-full max-w-[480px] mx-auto">
+                            <!-- Hàng 1: Chủ động -->
+                            <div class="flex justify-between items-center mb-1">
+                                <div class="w-[75px] font-bold text-gray-500 text-[15px] shrink-0 text-right pr-3">Chủ động:</div>
+                                <div class="flex-1 flex justify-between space-x-2">
+                                    <div class="flex-1 bg-[#ebfbf0] border border-[#bbf7d0] rounded-xl py-2.5 flex flex-col items-center justify-center relative z-10 shadow-sm">
+                                        <span class="font-bold text-[#16a34a] text-lg leading-none">S</span>
+                                        <span class="text-[12.5px] text-[#22c55e] mt-1">Chủ ngữ</span>
+                                    </div>
+                                    <div class="text-gray-300 font-bold self-center">+</div>
+                                    <div class="flex-[1.2] bg-[#fff7ed] border border-[#fed7aa] rounded-xl py-2.5 flex flex-col items-center justify-center relative z-10 shadow-sm">
+                                        <span class="font-bold text-[#ea580c] text-lg leading-none">V</span>
+                                        <span class="text-[12.5px] text-[#f97316] mt-1">Động từ</span>
+                                    </div>
+                                    <div class="text-gray-300 font-bold self-center">+</div>
+                                    <div class="flex-1 bg-[#fef2f2] border border-[#fecaca] rounded-xl py-2.5 flex flex-col items-center justify-center relative z-10 shadow-sm">
+                                        <span class="font-bold text-[#dc2626] text-lg leading-none">O</span>
+                                        <span class="text-[12.5px] text-[#ef4444] mt-1">Tân ngữ</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Hàng 2: SVG Arrows -->
+                            <div class="flex justify-between items-center h-16">
+                                <div class="w-[75px] shrink-0"></div>
+                                <div class="flex-1 relative h-full w-full">
+                                    <svg class="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 300 60">
+                                        <defs>
+                                            <marker id="arrow-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#22c55e"/></marker>
+                                            <marker id="arrow-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/></marker>
+                                            <marker id="arrow-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9333ea"/></marker>
+                                        </defs>
+                                        <path d="M 50 5 C 100 30, 200 30, 250 55" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrow-green)"/>
+                                        <path d="M 250 5 C 200 30, 100 30, 50 55" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrow-red)"/>
+                                        <path d="M 150 5 L 150 52" fill="none" stroke="#9333ea" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrow-purple)"/>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- Hàng 3: Bị động -->
+                            <div class="flex justify-between items-center mt-1">
+                                <div class="w-[75px] font-bold text-[#5850ec] text-[15px] shrink-0 text-right pr-3">Bị động:</div>
+                                <div class="flex-1 flex justify-between space-x-2">
+                                    <div class="flex-1 bg-[#fef2f2] border border-[#fecaca] rounded-xl py-2.5 flex flex-col items-center justify-center relative z-10 shadow-sm">
+                                        <span class="font-bold text-[#dc2626] text-lg leading-none">S</span>
+                                        <span class="text-[12.5px] text-[#ef4444] mt-1">(mới)</span>
+                                    </div>
+                                    <div class="text-gray-300 font-bold self-center">+</div>
+                                    <div class="flex-[1.2] bg-[#faf5ff] border border-[#e9d5ff] rounded-xl py-2.5 flex flex-col items-center justify-center relative z-10 shadow-sm">
+                                        <span class="font-bold text-[#9333ea] text-[15px] sm:text-[17px] leading-none">BE + V3/ed</span>
+                                        <span class="text-[12.5px] text-[#a855f7] mt-1">Động từ</span>
+                                    </div>
+                                    <div class="text-gray-300 font-bold self-center">+</div>
+                                    <div class="flex-1 bg-[#ebfbf0] border border-[#bbf7d0] rounded-xl py-2.5 flex flex-col items-center justify-center relative z-10 shadow-sm">
+                                        <span class="font-bold text-[#16a34a] text-[15px] sm:text-[17px] leading-none">(by O)</span>
+                                        <span class="text-[12.5px] text-[#22c55e] mt-1">(mới)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chú thích -->
+                        <div class="mt-8 p-4 bg-white border border-[#e2e8f0] rounded-xl flex items-start text-[15px] shadow-sm">
+                            <svg class="w-5 h-5 text-[#3b82f6] mr-3 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <div class="space-y-1.5 text-[#334155]">
+                                <p><span class="text-[#dc2626] font-bold">Tân ngữ (O)</span> của câu chủ động đổi thành <span class="text-[#dc2626] font-bold">Chủ ngữ (S mới)</span>.</p>
+                                <p><span class="text-[#16a34a] font-bold">Chủ ngữ (S)</span> đổi thành <span class="text-[#16a34a] font-bold">Tân ngữ (O mới)</span> và thêm "<strong class="text-gray-800">by</strong>" phía trước.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PHẦN 1: BỊ ĐỘNG HTĐ -->
+                    <h3 class="text-[18px] font-bold text-[#ea580c] mb-4 flex items-center">
+                        <span class="w-2 h-6 bg-[#ea580c] mr-3 rounded-full"></span>
+                        1. BỊ ĐỘNG THÌ HIỆN TẠI ĐƠN (Present Simple)
+                    </h3>
+                    
+                    <!-- Khẳng định HTĐ -->
+                    <div class="mb-5">
+                        <h4 class="text-[16px] font-bold text-gray-800 mb-2">a. Thể Khẳng định</h4>
+                        <div class="border border-orange-200 rounded-xl overflow-hidden shadow-sm">
+                            <table class="w-full text-left border-collapse text-[16px]">
+                                <tbody>
+                                    <tr class="border-b border-orange-200">
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Công thức</td>
+                                        <td class="p-4 font-bold text-[#9a3412]">S + am / is / are + V3/ed + (by O)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Ví dụ</td>
+                                        <td class="p-4 text-gray-800">
+                                            <div class="space-y-2 text-[15.5px]">
+                                                <p><strong class="text-gray-500">CĐ:</strong> She <u>cleans</u> <span class="text-[#ea580c]">the room</span> every day.</p>
+                                                <p><strong class="text-[#ea580c]">BĐ:</strong> <span class="text-[#ea580c]">The room</span> <u>is cleaned</u> (by her) every day.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Phủ định HTĐ -->
+                    <div class="mb-5">
+                        <h4 class="text-[16px] font-bold text-gray-800 mb-2">b. Thể Phủ định</h4>
+                        <div class="border border-orange-200 rounded-xl overflow-hidden shadow-sm">
+                            <table class="w-full text-left border-collapse text-[16px]">
+                                <tbody>
+                                    <tr class="border-b border-orange-200">
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Công thức</td>
+                                        <td class="p-4 font-bold text-[#9a3412]">S + am / is / are + NOT + V3/ed + (by O)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Ví dụ</td>
+                                        <td class="p-4 text-gray-800">
+                                            <div class="space-y-2 text-[15.5px]">
+                                                <p><strong class="text-gray-500">CĐ:</strong> He doesn't <u>buy</u> <span class="text-[#ea580c]">this book</span>.</p>
+                                                <p><strong class="text-[#ea580c]">BĐ:</strong> <span class="text-[#ea580c]">This book</span> <u>isn't bought</u> (by him).</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Nghi vấn HTĐ -->
+                    <div class="mb-8">
+                        <h4 class="text-[16px] font-bold text-gray-800 mb-2">c. Thể Nghi vấn</h4>
+                        <div class="border border-orange-200 rounded-xl overflow-hidden shadow-sm">
+                            <table class="w-full text-left border-collapse text-[16px]">
+                                <tbody>
+                                    <tr class="border-b border-orange-200">
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Công thức</td>
+                                        <td class="p-4 font-bold text-[#9a3412]">Am / Is / Are + S + V3/ed + (by O)?</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Ví dụ</td>
+                                        <td class="p-4 text-gray-800">
+                                            <div class="space-y-2 text-[15.5px]">
+                                                <p><strong class="text-gray-500">CĐ:</strong> Do they <u>plant</u> <span class="text-[#ea580c]">trees</span> here?</p>
+                                                <p><strong class="text-[#ea580c]">BĐ:</strong> Are <span class="text-[#ea580c]">trees</span> <u>planted</u> here?</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- PHẦN 2: BỊ ĐỘNG HTTD -->
+                    <h3 class="text-[18px] font-bold text-[#ea580c] mb-4 flex items-center">
+                        <span class="w-2 h-6 bg-[#ea580c] mr-3 rounded-full"></span>
+                        2. BỊ ĐỘNG THÌ HIỆN TẠI TIẾP DIỄN (Present Continuous)
+                    </h3>
+                    
+                    <!-- Khẳng định HTTD -->
+                    <div class="mb-5">
+                        <h4 class="text-[16px] font-bold text-gray-800 mb-2">a. Thể Khẳng định</h4>
+                        <div class="border border-orange-200 rounded-xl overflow-hidden shadow-sm">
+                            <table class="w-full text-left border-collapse text-[16px]">
+                                <tbody>
+                                    <tr class="border-b border-orange-200">
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Công thức</td>
+                                        <td class="p-4 font-bold text-[#9a3412]">S + am / is / are + <span class="text-red-600">being</span> + V3/ed + (by O)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Ví dụ</td>
+                                        <td class="p-4 text-gray-800">
+                                            <div class="space-y-2 text-[15.5px]">
+                                                <p><strong class="text-gray-500">CĐ:</strong> They are <u>painting</u> <span class="text-[#ea580c]">the house</span> now.</p>
+                                                <p><strong class="text-[#ea580c]">BĐ:</strong> <span class="text-[#ea580c]">The house</span> <u>is being painted</u> now.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Phủ định HTTD -->
+                    <div class="mb-5">
+                        <h4 class="text-[16px] font-bold text-gray-800 mb-2">b. Thể Phủ định</h4>
+                        <div class="border border-orange-200 rounded-xl overflow-hidden shadow-sm">
+                            <table class="w-full text-left border-collapse text-[16px]">
+                                <tbody>
+                                    <tr class="border-b border-orange-200">
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Công thức</td>
+                                        <td class="p-4 font-bold text-[#9a3412]">S + am / is / are + NOT + <span class="text-red-600">being</span> + V3/ed + (by O)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Ví dụ</td>
+                                        <td class="p-4 text-gray-800">
+                                            <div class="space-y-2 text-[15.5px]">
+                                                <p><strong class="text-gray-500">CĐ:</strong> She isn't <u>cooking</u> <span class="text-[#ea580c]">dinner</span> at the moment.</p>
+                                                <p><strong class="text-[#ea580c]">BĐ:</strong> <span class="text-[#ea580c]">Dinner</span> <u>isn't being cooked</u> (by her) at the moment.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Nghi vấn HTTD -->
+                    <div class="mb-8">
+                        <h4 class="text-[16px] font-bold text-gray-800 mb-2">c. Thể Nghi vấn</h4>
+                        <div class="border border-orange-200 rounded-xl overflow-hidden shadow-sm">
+                            <table class="w-full text-left border-collapse text-[16px]">
+                                <tbody>
+                                    <tr class="border-b border-orange-200">
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Công thức</td>
+                                        <td class="p-4 font-bold text-[#9a3412]">Am / Is / Are + S + <span class="text-red-600">being</span> + V3/ed + (by O)?</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="w-[25%] p-4 bg-[#fff7ed] font-bold text-[#ea580c] text-center border-r border-orange-200">Ví dụ</td>
+                                        <td class="p-4 text-gray-800">
+                                            <div class="space-y-2 text-[15.5px]">
+                                                <p><strong class="text-gray-500">CĐ:</strong> Is he <u>repairing</u> <span class="text-[#ea580c]">the car</span> right now?</p>
+                                                <p><strong class="text-[#ea580c]">BĐ:</strong> Is <span class="text-[#ea580c]">the car</span> <u>being repaired</u> (by him) right now?</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- NOTE CHI TIẾT DÀNH CHO CÂU BỊ ĐỘNG -->
+                    <div class="bg-[#fffbf4] border border-orange-200 rounded-2xl p-6 sm:p-8 shadow-sm text-[16px] text-gray-800 mb-6">
+                        <h3 class="text-[#a52a2a] font-bold text-[19px] mb-5 uppercase tracking-wider border-b border-orange-200 pb-2 inline-block">LƯU Ý QUAN TRỌNG (NOTES):</h3>
+                        
+                        <div class="mb-5">
+                            <p class="font-bold text-[17px] mb-2 flex items-center"><span class="text-orange-500 text-xl mr-2">⭐</span> Vị trí của Trạng từ trong câu Bị Động:</p>
+                            <div class="ml-7 bg-white p-3 rounded-lg border border-orange-100 shadow-sm">
+                                <p class="font-bold text-blue-800 mb-1">TRẠNG TỪ NƠI CHỐN + BY (O) + TRẠNG TỪ THỜI GIAN</p>
+                                <p class="text-[15px] italic text-gray-600">Ví dụ: The bicycle was found <span class="text-green-700 font-semibold">in the park (nơi chốn)</span> <strong>by the police</strong> <span class="text-purple-700 font-semibold">yesterday (thời gian)</span>.</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="font-bold text-[17px] mb-2 flex items-center"><span class="text-orange-500 text-xl mr-2">⭐</span> Rút gọn chủ ngữ (Omit "By O"):</p>
+                            <div class="ml-7 text-[15.5px] leading-relaxed">
+                                <p>Ta <strong>BẮT BUỘC LƯỢC BỎ</strong> các đại từ chung chung khi chuyển sang bị động, bao gồm:</p>
+                                <p class="font-bold text-red-600 mt-1 bg-red-50 inline-block px-3 py-1 rounded">by them, by people, by someone, by everyone, by me, by you...</p>
+                                <p class="mt-2 text-gray-600 italic">- Chỉ giữ lại "by + O" khi đối tượng thực hiện hành động là một tên riêng hoặc danh từ cụ thể (by Mary, by the doctor, by my father...).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>`,
+                rightContentFn: () => {
+                    const qHtml = mcqQuestionsData.map((q, idx) => {
+                        const userAns = window.appState.radios[q.id];
+                        const isCorrectOpt = window.ANSWERS['grammar-mcq'][q.id] === userAns;
+                        
+                        const optsHtml = q.opts.map((optText, optIdx) => {
+                            const optK = String.fromCharCode(65 + optIdx); // A, B, C, D
+                            const isChecked = userAns === optK;
+                            const isActuallyCorrect = window.ANSWERS['grammar-mcq'][q.id] === optK;
+                            
+                            let bgClass = 'bg-white';
+                            let borderClass = 'border-gray-200';
+                            let dotClass = 'border-gray-300';
+                            let textClass = 'text-gray-700';
+                            let iconHtml = '';
+                            let extraClass = '';
+                            
+                            if (window.isSubmitted) {
+                                if (!userAns) {
+                                    if (isActuallyCorrect) {
+                                        bgClass = 'bg-red-50';
+                                        borderClass = 'border-red-500 ring-1 ring-red-500';
+                                        dotClass = 'bg-red-500 border-red-500';
+                                        textClass = 'text-red-800 font-bold';
+                                        iconHtml = '<span class="ml-auto text-red-600 font-bold">✗</span>';
+                                    } else {
+                                        extraClass = 'opacity-50 cursor-default';
+                                    }
+                                } else {
+                                    if (isActuallyCorrect) {
+                                        bgClass = 'bg-green-50';
+                                        borderClass = 'border-green-500 ring-1 ring-green-500';
+                                        dotClass = 'bg-green-500 border-green-500';
+                                        textClass = 'text-green-800 font-bold';
+                                        iconHtml = '<span class="ml-auto text-green-600 font-bold">✓</span>';
+                                    } else if (isChecked && !isActuallyCorrect) {
+                                        bgClass = 'bg-red-50';
+                                        borderClass = 'border-red-500 ring-1 ring-red-500';
+                                        dotClass = 'bg-red-500 border-red-500';
+                                        textClass = 'text-red-800 font-bold';
+                                        iconHtml = '<span class="ml-auto text-red-600 font-bold">✗</span>';
+                                    } else {
+                                        extraClass = 'opacity-50 cursor-default';
+                                    }
+                                }
+                            } else {
+                                if (isChecked) {
+                                    borderClass = 'border-[#ea580c] ring-1 ring-[#ea580c]';
+                                    bgClass = 'bg-orange-50';
+                                    dotClass = 'bg-[#ea580c] border-[#ea580c] shadow-[inset_0_0_0_3px_#fff]';
+                                }
+                                extraClass = 'cursor-pointer hover:bg-orange-50 hover:border-orange-200';
+                            }
+
+                            return `
+                            <label class="flex items-center p-4 border ${borderClass} rounded-2xl transition-all ${bgClass} ${extraClass} shadow-sm">
+                                <input type="radio" name="${q.id}" value="${optK}" ${isChecked ? 'checked' : ''} ${window.isSubmitted ? 'disabled' : ''} class="hidden">
+                                <div class="w-5 h-5 rounded-full border-2 ${dotClass} transition-colors mr-3 shrink-0 flex items-center justify-center"></div>
+                                <span class="text-[16px] ${textClass}">${optK}. ${optText}</span>
+                                ${iconHtml}
+                            </label>
+                            `;
+                        }).join('');
+
+                        return `
+                        <div class="bg-white border border-gray-100 rounded-[24px] p-6 shadow-sm mb-8">
+                            <h4 class="text-[17px] font-bold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-[#fef2e0] text-[#ea580c] px-3 py-1 rounded-lg mr-3 text-sm">Câu ${idx + 1}</span>
+                                ${q.text}
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                ${optsHtml}
+                            </div>
+                            ${renderExplanation(q.id, userAns, isCorrectOpt, 'grammar-mcq')}
+                        </div>`;
+                    }).join('');
+
+                    return `
+                    <div class="p-6 bg-gray-50 min-h-full">
+                        <div class="mb-6 border-b border-gray-200 pb-3 shrink-0 flex items-center justify-between">
+                            <div class="flex items-center text-[#ea580c] font-bold text-[15px] tracking-wide uppercase">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                                PHẦN LÀM BÀI TRẮC NGHIỆM BỊ ĐỘNG (35 CÂU)
+                            </div>
+                        </div>
+                        <div class="max-w-3xl mx-auto">
+                            ${qHtml}
+                        </div>
+                    </div>`;
+                }
+            },
+            {
+                id: 'chia-thi', label: 'Chia động từ', title: 'VERB CONJUGATION', subtitle: 'PUT VERBS IN CORRECT FORM',
+                leftContent: `
+                <div class="p-6 bg-white min-h-full">
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                        <div class="flex items-center text-[#ea580c] font-bold text-[15px] tracking-wide uppercase border-l-4 border-[#ea580c] pl-3">
+                            HƯỚNG DẪN BÀI TẬP CHIA THÌ
+                        </div>
+                    </div>
+                    <div class="border border-orange-100 bg-[#fffbf4] rounded-[24px] p-6 shadow-sm">
+                        <h3 class="text-[18px] font-bold text-[#ea580c] mb-4">Bài tập Chia động từ trong ngoặc (35 câu).</h3>
+                        <ul class="space-y-4 text-[#4a5568] text-[16px] leading-relaxed">
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Tất cả các câu dưới đây đều sử dụng <strong>Cấu trúc Bị Động</strong> (Hiện tại đơn hoặc Hiện tại tiếp diễn).</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Đọc kỹ dấu hiệu nhận biết thời gian để quyết định dùng thì nào cho chính xác.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span><em>Lưu ý các động từ bất quy tắc và các dạng câu hỏi nghi vấn.</em></span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>`,
+                rightContentFn: () => {
+                    const ctList = [
+                        { text: 'The key {input} ( <span class="text-blue-600 font-bold">keep</span> ) in the drawer every day.' },
+                        { text: 'The vegetable {input} ( <span class="text-blue-600 font-bold">chop up</span> ) right now.' },
+                        { text: 'The floor {input} ( <span class="text-blue-600 font-bold">sweep</span> ) every morning.' },
+                        { text: 'A presentation {input} ( <span class="text-blue-600 font-bold">hold</span> ) at the center currently.' },
+                        { text: 'Fish {input} ( <span class="text-blue-600 font-bold">catch</span> ) at the boat dock every morning.' },
+                        { text: 'The tray {input} ( <span class="text-blue-600 font-bold">empty</span> ) by the staff now.' },
+                        { text: 'Water {input} ( <span class="text-blue-600 font-bold">usually / pour</span> ) into the sink.' },
+                        { text: 'The box {input} ( <span class="text-blue-600 font-bold">load</span> ) onto the truck right now.' },
+                        { text: 'Meals {input} ( <span class="text-blue-600 font-bold">serve</span> ) to the customer every day.' },
+                        { text: 'The scissors {input} ( <span class="text-blue-600 font-bold">put away</span> ) in the office at the moment.' },
+                        { text: 'Materials {input} ( <span class="text-blue-600 font-bold">organize</span> ) in the binder every week.' },
+                        { text: 'The picture {input} ( <span class="text-blue-600 font-bold">hang</span> ) on the wall currently.' },
+                        { text: 'Packages {input} ( <span class="text-blue-600 font-bold">deliver</span> ) to the door every afternoon.' },
+                        { text: 'Papers {input} ( <span class="text-blue-600 font-bold">distribute</span> ) to the audience right now.' },
+                        { text: 'The check-out counter {input} ( <span class="text-blue-600 font-bold">clean</span> ) by the cashier every night.' },
+                        { text: 'The budget {input} ( <span class="text-blue-600 font-bold">approve</span> ) by the manager every quarter.' },
+                        { text: 'The screen {input} ( <span class="text-blue-600 font-bold">plug in</span> ) at the moment.' },
+                        { text: 'The boat {input} ( <span class="text-blue-600 font-bold">usually / tie</span> ) to the dock.' },
+                        { text: 'The basket {input} ( <span class="text-blue-600 font-bold">carry</span> ) by the hiker now.' },
+                        { text: 'Hats {input} ( <span class="text-blue-600 font-bold">usually / take off</span> ) inside the school.' },
+                        { text: 'The plan {input} ( <span class="text-blue-600 font-bold">prepare</span> ) by the team right now.' },
+                        { text: 'The system {input} ( <span class="text-blue-600 font-bold">maintain</span> ) every year.' },
+                        { text: 'A new candidate {input} ( <span class="text-blue-600 font-bold">hire</span> ) for the position currently.' },
+                        { text: 'Furniture {input} ( <span class="text-blue-600 font-bold">move</span> ) to the center at the moment.' },
+                        { text: 'Application forms {input} ( <span class="text-blue-600 font-bold">review</span> ) every morning.' },
+                        { text: 'The podium {input} ( <span class="text-blue-600 font-bold">adjust</span> ) by the presenter right now.' },
+                        { text: 'Products {input} ( <span class="text-blue-600 font-bold">usually / display</span> ) on the counter.' },
+                        { text: 'The shoes {input} ( <span class="text-blue-600 font-bold">polish</span> ) at the moment.' },
+                        { text: 'New tiles {input} ( <span class="text-blue-600 font-bold">install</span> ) on the roof currently.' },
+                        { text: 'Food {input} ( <span class="text-blue-600 font-bold">boil</span> ) in the kitchen every day.' },
+                        { text: 'A presentation {input} ( <span class="text-blue-600 font-bold">give</span> ) to the team now.' },
+                        { text: 'Tasks {input} ( <span class="text-blue-600 font-bold">assign</span> ) to employees every Monday.' },
+                        { text: 'The box {input} ( <span class="text-blue-600 font-bold">tape</span> ) right now.' },
+                        { text: 'The truck {input} ( <span class="text-blue-600 font-bold">unload</span> ) at the moment.' },
+                        { text: 'Calls {input} ( <span class="text-blue-600 font-bold">receive</span> ) by the receptionist every day.' }
+                    ];
+
+                    const qHtml = ctList.map((item, idx) => {
+                        const id = `ct-${idx + 1}`;
+                        const renderedText = item.text.replace('{input}', renderInlineInput(id, 200, window.ANSWERS['chia-thi']));
+                        const userAns = window.appState.inputs[id] || '';
+                        const isCorrect = window.ANSWERS['chia-thi'][id].split('|').some(ans => userAns.trim().toLowerCase() === ans.toLowerCase());
+
+                        return `
+                        <div class="bg-white border border-gray-200 rounded-[16px] p-5 shadow-sm mb-5 flex flex-col justify-center items-start w-full">
+                            <div class="text-[16px] leading-[3rem] text-gray-800 font-medium">
+                                <span class="w-8 h-8 inline-flex items-center justify-center rounded-full bg-orange-100 text-[#ea580c] font-bold mr-3 shadow-sm text-sm shrink-0">${idx + 1}</span>
+                                ${renderedText}
+                            </div>
+                            ${renderExplanation(id, userAns, isCorrect, 'chia-thi')}
+                        </div>`;
+                    }).join('');
+
+                    return `
+                    <div class="p-6 bg-gray-50 min-h-full w-full">
+                        <div class="mb-6 border-b border-gray-200 pb-3 shrink-0 flex items-center text-[#ea580c] font-bold text-[15px] tracking-wide uppercase">
+                            PHẦN LÀM BÀI CHIA THÌ (35 CÂU BỊ ĐỘNG)
+                        </div>
+                        <div class="max-w-3xl mx-auto w-full">
+                            ${qHtml}
+                        </div>
+                    </div>`;
+                }
+            },
+            {
+                id: 'hoan-thanh', label: 'Hoàn thành đoạn văn', title: 'PARAGRAPH COMPLETION', subtitle: 'FILL IN THE BLANKS',
+                leftContent: `
+                <div class="p-6 bg-white min-h-full">
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                        <div class="flex items-center text-[#ea580c] font-bold text-[15px] tracking-wide uppercase border-l-4 border-[#ea580c] pl-3">
+                            HƯỚNG DẪN BÀI HOÀN THÀNH ĐOẠN VĂN
+                        </div>
+                    </div>
+                    <div class="border border-orange-100 bg-[#fffbf4] rounded-[24px] p-6 shadow-sm">
+                        <h3 class="text-[18px] font-bold text-[#ea580c] mb-4">Bài tập Hoàn thành đoạn văn (35 ô trống).</h3>
+                        <ul class="space-y-4 text-[#4a5568] text-[16px] leading-relaxed">
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Có tổng cộng 7 đoạn văn ngắn. Mỗi đoạn mô tả một bối cảnh khác nhau (văn phòng, nhà hàng, sự kiện...).</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Hãy chia động từ trong ngoặc ở thì bị động phù hợp và điền vào ô trống.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>`,
+                rightContentFn: () => {
+                    const paragraphs = [
+                        `<strong>Đoạn 1 (Office):</strong> In the office, tasks (1. assign) ${renderInlineInput('ht-1', 180, window.ANSWERS['hoan-thanh'])} to the team every Monday. Currently, a new project (2. prepare) ${renderInlineInput('ht-2', 180, window.ANSWERS['hoan-thanh'])} by the staff. The financial report (3. review) ${renderInlineInput('ht-3', 180, window.ANSWERS['hoan-thanh'])} by the manager right now. Every quarter, the budget (4. approve) ${renderInlineInput('ht-4', 160, window.ANSWERS['hoan-thanh'])}. Important materials (5. keep) ${renderInlineInput('ht-5', 180, window.ANSWERS['hoan-thanh'])} in the binder usually.`,
+                        `<strong>Đoạn 2 (Restaurant):</strong> At the restaurant now, food (6. boil) ${renderInlineInput('ht-6', 180, window.ANSWERS['hoan-thanh'])} in the kitchen. The vegetables (7. chop up) ${renderInlineInput('ht-7', 200, window.ANSWERS['hoan-thanh'])} by the server. Meanwhile, meals (8. serve) ${renderInlineInput('ht-8', 180, window.ANSWERS['hoan-thanh'])} to the customers. Every evening, the check-out counter (9. clean) ${renderInlineInput('ht-9', 160, window.ANSWERS['hoan-thanh'])} by the cashier. The empty trays (10. put away) ${renderInlineInput('ht-10', 160, window.ANSWERS['hoan-thanh'])} after use.`,
+                        `<strong>Đoạn 3 (Boat Dock):</strong> At the boat dock every morning, fish (11. catch) ${renderInlineInput('ht-11', 150, window.ANSWERS['hoan-thanh'])} by the workers. Right now, the boat (12. tie) ${renderInlineInput('ht-12', 160, window.ANSWERS['hoan-thanh'])} to the railing. The baskets (13. unload) ${renderInlineInput('ht-13', 200, window.ANSWERS['hoan-thanh'])} from the boat at the moment. Afterwards, the fish (14. display) ${renderInlineInput('ht-14', 160, window.ANSWERS['hoan-thanh'])} on the counter. Customers (15. give) ${renderInlineInput('ht-15', 150, window.ANSWERS['hoan-thanh'])} fresh products every day.`,
+                        `<strong>Đoạn 4 (Meeting):</strong> In the meeting room currently, a presentation (16. hold) ${renderInlineInput('ht-16', 180, window.ANSWERS['hoan-thanh'])}. The graph (17. display) ${renderInlineInput('ht-17', 200, window.ANSWERS['hoan-thanh'])} on the screen right now. Every time, the podium (18. adjust) ${renderInlineInput('ht-18', 150, window.ANSWERS['hoan-thanh'])} for the speaker. The presentation materials (19. distribute) ${renderInlineInput('ht-19', 220, window.ANSWERS['hoan-thanh'])} to the audience. At the end, the plan (20. review) ${renderInlineInput('ht-20', 150, window.ANSWERS['hoan-thanh'])} by the team.`,
+                        `<strong>Đoạn 5 (School):</strong> Outside the school right now, the fence (21. maintain) ${renderInlineInput('ht-21', 200, window.ANSWERS['hoan-thanh'])}. The ladder (22. lean against) ${renderInlineInput('ht-22', 220, window.ANSWERS['hoan-thanh'])} the wall currently. Every day, the yard (23. sweep) ${renderInlineInput('ht-23', 140, window.ANSWERS['hoan-thanh'])} by the employee. The scissors (24. keep) ${renderInlineInput('ht-24', 140, window.ANSWERS['hoan-thanh'])} in the office safely. New tiles (25. install) ${renderInlineInput('ht-25', 200, window.ANSWERS['hoan-thanh'])} on the roof at the moment.`,
+                        `<strong>Đoạn 6 (Store):</strong> At the store, packages (26. deliver) ${renderInlineInput('ht-26', 160, window.ANSWERS['hoan-thanh'])} every morning. Right now, a box (27. tape) ${renderInlineInput('ht-27', 160, window.ANSWERS['hoan-thanh'])} by the staff. The products (28. organize) ${renderInlineInput('ht-28', 200, window.ANSWERS['hoan-thanh'])} on the shelf currently. Every afternoon, the floor (29. polish) ${renderInlineInput('ht-29', 150, window.ANSWERS['hoan-thanh'])}. The cart (30. move) ${renderInlineInput('ht-30', 180, window.ANSWERS['hoan-thanh'])} to the doorway at the moment.`,
+                        `<strong>Đoạn 7 (Outdoor Event):</strong> During the picnic, a cake (31. hand) ${renderInlineInput('ht-31', 180, window.ANSWERS['hoan-thanh'])} to the candidate right now. The basket (32. carry) ${renderInlineInput('ht-32', 180, window.ANSWERS['hoan-thanh'])} to the lake currently. Every year, this outdoor event (33. plan) ${renderInlineInput('ht-33', 150, window.ANSWERS['hoan-thanh'])} by the manager. The photograph (34. usually / display) ${renderInlineInput('ht-34', 220, window.ANSWERS['hoan-thanh'])} on the board. The beautiful painting (35. point at) ${renderInlineInput('ht-35', 200, window.ANSWERS['hoan-thanh'])} by everyone now.`
+                    ];
+
+                    let paragraphHtml = paragraphs.map(p => {
+                        return `<div class="bg-white border border-gray-200 rounded-[20px] p-7 shadow-sm mb-6">
+                            <p class="text-[17px] text-gray-800 leading-[3.5rem]">${p}</p>
+                        </div>`;
+                    }).join('');
+
+                    let explanationHtml = '';
+                    if (window.isSubmitted) {
+                        explanationHtml = `<div class="mt-8 bg-white border border-gray-200 rounded-[24px] p-8 shadow-sm">
+                            <h4 class="text-[18px] font-bold text-[#1e3a8a] mb-6 uppercase border-b pb-3">Kết quả chi tiết từng ô trống</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 w-full">`;
+                        for (let i = 1; i <= 35; i++) {
+                            const id = `ht-${i}`;
+                            const userAns = window.appState.inputs[id] || '';
+                            const isCorrect = window.ANSWERS['hoan-thanh'][id].split('|').some(ans => userAns.trim().toLowerCase() === ans.toLowerCase());
+                            explanationHtml += `<div class="col-span-1 bg-white p-1 rounded-xl w-full">
+                                <h5 class="font-bold text-[#ea580c] mb-[-10px] ml-2 text-[15px]">Vị trí ô trống số (${i}):</h5> 
+                                ${renderExplanation(id, userAns, isCorrect, 'hoan-thanh')}
+                            </div>`;
+                        }
+                        explanationHtml += `</div></div>`;
+                    }
+
+                    return `
+                    <div class="p-6 bg-gray-50 min-h-full">
+                        <div class="mb-6 border-b border-gray-200 pb-3 shrink-0 text-[#ea580c] font-bold uppercase tracking-wide">PHẦN LÀM BÀI (7 ĐOẠN VĂN)</div>
+                        <div class="max-w-4xl mx-auto">
+                            ${paragraphHtml}
+                            ${explanationHtml}
+                        </div>
+                    </div>`;
+                }
+            },
+            {
+                id: 'tim-loi', label: 'Tìm lỗi sai', title: 'ERROR IDENTIFICATION', subtitle: 'FIND THE MISTAKE',
+                leftContent: `
+                <div class="p-6 bg-white min-h-full">
+                    <div class="mb-6 border-b border-gray-200 pb-3 shrink-0">
+                        <div class="flex items-center text-[#ea580c] font-bold text-[15px] tracking-wide uppercase border-l-4 border-[#ea580c] pl-3">
+                            HƯỚNG DẪN BÀI TÌM LỖI SAI
+                        </div>
+                    </div>
+                    <div class="border border-orange-100 bg-[#fffbf4] rounded-[24px] p-6 shadow-sm">
+                        <h3 class="text-[18px] font-bold text-[#ea580c] mb-4">Bài tập Tìm lỗi sai (35 câu).</h3>
+                        <ul class="space-y-4 text-[#4a5568] text-[16px] leading-relaxed">
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Mỗi câu bên phải có các phần được gạch chân và đánh dấu A, B, C, D.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Mỗi câu sẽ chứa **1 lỗi sai** duy nhất liên quan đến Cấu trúc Câu Bị Động.</span>
+                            </li>
+                            <li class="flex items-start">
+                                <div class="w-1.5 h-1.5 rounded-full bg-gray-400 mt-2.5 mr-3 shrink-0"></div>
+                                <span>Bạn hãy chọn đáp án chứa lỗi sai đó nhé!</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>`,
+                rightContentFn: () => {
+                    const tlList = [
+                        'The <u class="font-bold text-blue-800">sign</u> (A) <u class="font-bold text-blue-800">are</u> (B) <u class="font-bold text-blue-800">hung on</u> (C) the <u class="font-bold text-blue-800">door</u> (D).',
+                        '<u class="font-bold text-blue-800">Right now</u> (A), the heat <u class="font-bold text-blue-800">is being adjust</u> (B) by <u class="font-bold text-blue-800">the</u> (C) <u class="font-bold text-blue-800">manager</u> (D).',
+                        'The <u class="font-bold text-blue-800">seats</u> (A) <u class="font-bold text-blue-800">are clean</u> (B) <u class="font-bold text-blue-800">every</u> (C) <u class="font-bold text-blue-800">evening</u> (D).',
+                        '<u class="font-bold text-blue-800">Vegetables</u> (A) <u class="font-bold text-blue-800">is being</u> (B) <u class="font-bold text-blue-800">chopped up</u> (C) by the <u class="font-bold text-blue-800">server</u> (D).',
+                        'The <u class="font-bold text-blue-800">food</u> (A) is <u class="font-bold text-blue-800">serving</u> (B) to <u class="font-bold text-blue-800">the customer</u> (C) <u class="font-bold text-blue-800">every day</u> (D).',
+                        'The <u class="font-bold text-blue-800">check-out counter</u> (A) <u class="font-bold text-blue-800">are</u> (B) <u class="font-bold text-blue-800">maintained</u> (C) <u class="font-bold text-blue-800">every day</u> (D).',
+                        'The <u class="font-bold text-blue-800">fish</u> (A) <u class="font-bold text-blue-800">is catch</u> (B) at the <u class="font-bold text-blue-800">boat dock</u> (C) <u class="font-bold text-blue-800">every morning</u> (D).',
+                        'The <u class="font-bold text-blue-800">empty trays</u> (A) <u class="font-bold text-blue-800">is being</u> (B) <u class="font-bold text-blue-800">collected</u> (C) <u class="font-bold text-blue-800">right now</u> (D).',
+                        'The <u class="font-bold text-blue-800">box</u> (A) <u class="font-bold text-blue-800">is taped</u> (B) by the <u class="font-bold text-blue-800">staff</u> (C) <u class="font-bold text-blue-800">at the moment</u> (D).',
+                        'The <u class="font-bold text-blue-800">binder</u> (A) <u class="font-bold text-blue-800">is keeping</u> (B) in <u class="font-bold text-blue-800">the office</u> (C) <u class="font-bold text-blue-800">usually</u> (D).',
+                        'The <u class="font-bold text-blue-800">ladder</u> (A) <u class="font-bold text-blue-800">is lean</u> (B) against the <u class="font-bold text-blue-800">fence</u> (C) <u class="font-bold text-blue-800">right now</u> (D).',
+                        'The <u class="font-bold text-blue-800">truck</u> (A) <u class="font-bold text-blue-800">is being load</u> (B) with <u class="font-bold text-blue-800">products</u> (C) <u class="font-bold text-blue-800">now</u> (D).',
+                        'A <u class="font-bold text-blue-800">presentation</u> (A) <u class="font-bold text-blue-800">is give</u> (B) to <u class="font-bold text-blue-800">the team</u> (C) <u class="font-bold text-blue-800">every quarter</u> (D).',
+                        'The <u class="font-bold text-blue-800">apron</u> (A) <u class="font-bold text-blue-800">is being wear</u> (B) by the <u class="font-bold text-blue-800">server</u> (C) <u class="font-bold text-blue-800">currently</u> (D).',
+                        'The <u class="font-bold text-blue-800">scissors</u> (A) <u class="font-bold text-blue-800">is</u> (B) <u class="font-bold text-blue-800">put away</u> (C) <u class="font-bold text-blue-800">after use</u> (D).',
+                        'The <u class="font-bold text-blue-800">roof materials</u> (A) <u class="font-bold text-blue-800">is being</u> (B) <u class="font-bold text-blue-800">installed</u> (C) <u class="font-bold text-blue-800">right now</u> (D).',
+                        'The <u class="font-bold text-blue-800">lake</u> (A) <u class="font-bold text-blue-800">is clean</u> (B) <u class="font-bold text-blue-800">every</u> (C) <u class="font-bold text-blue-800">year</u> (D).',
+                        'The <u class="font-bold text-blue-800">sink</u> (A) <u class="font-bold text-blue-800">are</u> (B) fixed <u class="font-bold text-blue-800">by</u> (C) the <u class="font-bold text-blue-800">employee</u> (D).',
+                        'The <u class="font-bold text-blue-800">board</u> (A) <u class="font-bold text-blue-800">is being sweep</u> (B) by the <u class="font-bold text-blue-800">teacher</u> (C) <u class="font-bold text-blue-800">now</u> (D).',
+                        'Important <u class="font-bold text-blue-800">papers</u> (A) <u class="font-bold text-blue-800">is</u> (B) distributed <u class="font-bold text-blue-800">to</u> (C) the <u class="font-bold text-blue-800">audience</u> (D).',
+                        'The <u class="font-bold text-blue-800">photograph</u> (A) <u class="font-bold text-blue-800">are being</u> (B) <u class="font-bold text-blue-800">taken</u> (C) <u class="font-bold text-blue-800">right now</u> (D).',
+                        'The <u class="font-bold text-blue-800">key</u> (A) <u class="font-bold text-blue-800">is keep</u> (B) by <u class="font-bold text-blue-800">the</u> (C) <u class="font-bold text-blue-800">receptionist</u> (D).',
+                        'The <u class="font-bold text-blue-800">cake</u> (A) <u class="font-bold text-blue-800">are</u> (B) handed <u class="font-bold text-blue-800">to</u> (C) the <u class="font-bold text-blue-800">customer</u> (D).',
+                        '<u class="font-bold text-blue-800">Tasks</u> (A) <u class="font-bold text-blue-800">are assign</u> (B) to the <u class="font-bold text-blue-800">candidate</u> (C) <u class="font-bold text-blue-800">every week</u> (D).',
+                        'The <u class="font-bold text-blue-800">project</u> (A) <u class="font-bold text-blue-800">are being</u> (B) <u class="font-bold text-blue-800">planned</u> (C) <u class="font-bold text-blue-800">currently</u> (D).',
+                        'The <u class="font-bold text-blue-800">basket</u> (A) <u class="font-bold text-blue-800">is carry</u> (B) by the <u class="font-bold text-blue-800">hiker</u> (C) <u class="font-bold text-blue-800">now</u> (D).',
+                        'The <u class="font-bold text-blue-800">budget</u> (A) <u class="font-bold text-blue-800">is being approve</u> (B) by the <u class="font-bold text-blue-800">manager</u> (C) <u class="font-bold text-blue-800">right now</u> (D).',
+                        'Financial <u class="font-bold text-blue-800">reports</u> (A) <u class="font-bold text-blue-800">is</u> (B) <u class="font-bold text-blue-800">prepared</u> (C) <u class="font-bold text-blue-800">every quarter</u> (D).',
+                        'The <u class="font-bold text-blue-800">podium</u> (A) <u class="font-bold text-blue-800">are</u> (B) <u class="font-bold text-blue-800">adjusted</u> (C) by the <u class="font-bold text-blue-800">speaker</u> (D).',
+                        'The <u class="font-bold text-blue-800">graph</u> (A) <u class="font-bold text-blue-800">is being display</u> (B) on the <u class="font-bold text-blue-800">screen</u> (C) <u class="font-bold text-blue-800">now</u> (D).',
+                        'The <u class="font-bold text-blue-800">furniture</u> (A) <u class="font-bold text-blue-800">are</u> (B) <u class="font-bold text-blue-800">moved</u> (C) to the <u class="font-bold text-blue-800">doorway</u> (D).',
+                        'The <u class="font-bold text-blue-800">painting</u> (A) <u class="font-bold text-blue-800">is point at</u> (B) by the <u class="font-bold text-blue-800">audience</u> (C) <u class="font-bold text-blue-800">currently</u> (D).',
+                        'The <u class="font-bold text-blue-800">cart</u> (A) <u class="font-bold text-blue-800">are being</u> (B) <u class="font-bold text-blue-800">pushed</u> (C) <u class="font-bold text-blue-800">right now</u> (D).',
+                        'The <u class="font-bold text-blue-800">package</u> (A) <u class="font-bold text-blue-800">is receive</u> (B) by the <u class="font-bold text-blue-800">cashier</u> (C) <u class="font-bold text-blue-800">every day</u> (D).',
+                        'The <u class="font-bold text-blue-800">system</u> (A) <u class="font-bold text-blue-800">are being</u> (B) <u class="font-bold text-blue-800">maintained</u> (C) <u class="font-bold text-blue-800">at the moment</u> (D).'
+                    ];
+
+                    const options = ['A', 'B', 'C', 'D'];
+
+                    return `<div class="p-6 bg-gray-50 min-h-full">
+                        <div class="mb-6 border-b border-gray-200 pb-3 shrink-0 flex items-center text-[#ea580c] font-bold text-[15px] tracking-wide uppercase">
+                            PHẦN LÀM BÀI CHỌN LỖI SAI (35 CÂU)
+                        </div>
+                        <div class="max-w-3xl mx-auto">
+                        ${tlList.map((text, idx) => {
+                            const id = `tl-${idx + 1}`;
+                            const userAns = window.appState.radios[id];
+                            const isCorrect = userAns === window.ANSWERS['tim-loi'][id];
+                            return `
+                            <div class="bg-white border border-gray-200 rounded-[24px] p-6 shadow-sm mb-6 flex flex-col justify-center items-start w-full">
+                                <div class="text-[17px] mb-5 flex items-center leading-relaxed">
+                                    <span class="bg-[#fef2e0] text-[#ea580c] px-3 py-1 rounded-lg mr-3 text-sm font-bold shrink-0">Câu ${idx + 1}</span>
+                                    <span>${text}</span>
+                                </div>
+                                <div class="grid grid-cols-4 gap-3 w-full">
+                                    ${options.map(opt => {
+                                        const isChecked = userAns === opt;
+                                        const isActuallyCorrect = window.ANSWERS['tim-loi'][id] === opt;
+                                        let btnClass = 'flex items-center p-3 border rounded-xl cursor-pointer transition-colors hover:bg-gray-50';
+                                        
+                                        if (!window.isSubmitted) {
+                                            if (isChecked) btnClass = 'flex items-center p-3 border-orange-400 bg-orange-50 font-bold text-orange-700 rounded-xl ring-1 ring-orange-400';
+                                        } else {
+                                            btnClass = 'flex items-center p-3 border rounded-xl cursor-default transition-colors opacity-60 bg-gray-50';
+                                            if (!userAns) {
+                                                // Không làm: Đáp án đúng sẽ hiện màu đỏ
+                                                if (isActuallyCorrect) btnClass = 'flex items-center p-3 border-red-500 bg-red-50 font-bold text-red-700 rounded-xl ring-1 ring-red-500 opacity-100 shadow-sm';
+                                            } else {
+                                                // Có làm
+                                                if (isActuallyCorrect) {
+                                                    // Khung đúng luôn màu xanh
+                                                    btnClass = 'flex items-center p-3 border-green-500 bg-green-50 font-bold text-green-700 rounded-xl ring-1 ring-green-500 opacity-100 shadow-sm'; 
+                                                } else if (isChecked && !isActuallyCorrect) {
+                                                    // Khung sai người dùng đã chọn hiện màu đỏ
+                                                    btnClass = 'flex items-center p-3 border-red-500 bg-red-50 font-bold text-red-700 rounded-xl ring-1 ring-red-500 opacity-100 shadow-sm'; 
+                                                }
+                                            }
+                                        }
+                                        
+                                        return `<label class="${btnClass}">
+                                            <input type="radio" name="${id}" value="${opt}" ${window.isSubmitted ? 'disabled' : ''} ${isChecked ? 'checked' : ''} class="mr-2"> <span class="text-[16px]">${opt}</span>
+                                        </label>`;
+                                    }).join('')}
+                                </div>
+                                ${renderExplanation(id, userAns, isCorrect, 'tim-loi')}
+                            </div>`
+                        }).join('')}
+                        </div>
+                    </div>`;
+                }
+            }
+        ];
+
+        // --- STORAGE & SUBMIT ---
+        const STORAGE_KEY = 'vstep_app_data_v9'; 
+        function loadSavedState() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            return saved ? JSON.parse(saved) : { inputs: {}, radios: {}, checkboxes: {}, isSubmitted: false };
+        }
+        
+        let saveTimeout;
+        let fadeOutTimeout;
+        function saveCurrentState() { 
+            if (window.isTeacherReview) return; // Không lưu đè dữ liệu khi giáo viên đang xem lại bài
+
+            // 1. Lưu Data xuống Local Storage của trình duyệt
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(window.appState)); 
+            
+            // 2. Cập nhật UI Auto-save (Thanh thông báo Đang lưu / Đã lưu)
+            if (window.isSubmitted) return;
+            const indicator = document.getElementById('save-indicator');
+            if (indicator) {
+                indicator.classList.remove('opacity-0');
+                indicator.innerHTML = `<svg class="w-4 h-4 mr-1.5 animate-spin text-orange-500" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span class="text-orange-600">Đang lưu...</span>`;
+                
+                clearTimeout(saveTimeout);
+                clearTimeout(fadeOutTimeout);
+                
+                saveTimeout = setTimeout(() => {
+                    indicator.innerHTML = `<svg class="w-4.5 h-4.5 mr-1 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg><span class="text-green-600 font-bold">Đã lưu tự động</span>`;
+                    // Tự động mờ đi sau 2.5 giây để không làm phiền mắt
+                    fadeOutTimeout = setTimeout(() => indicator.classList.add('opacity-0'), 2500);
+                }, 500);
+            }
+        }
+
+        window.appState = loadSavedState();
+        window.isSubmitted = window.appState.isSubmitted || false;
+
+        document.addEventListener('input', (e) => { 
+            if (e.target.id && e.target.type === 'text') { 
+                window.appState.inputs[e.target.id] = e.target.value; 
+                saveCurrentState(); 
+            } 
+        });
+        
+        document.addEventListener('change', (e) => { 
+            if (e.target.type === 'radio' && e.target.name) { 
+                window.appState.radios[e.target.name] = e.target.value; 
+                saveCurrentState(); 
+                renderApp(); 
+            } 
+        });
+
+        function restoreState() {
+            const nameInput = document.getElementById('student-name');
+            if(nameInput && window.appState.inputs['student-name']) nameInput.value = window.appState.inputs['student-name'];
+            for (const [id, value] of Object.entries(window.appState.inputs)) { const el = document.getElementById(id); if (el) el.value = value; }
+        }
+
+        function updateFooter() {
+            const btn = document.getElementById('submit-btn');
+            const nameInput = document.getElementById('student-name');
+            
+            if (window.isTeacherReview) {
+                // Giao diện chế độ Giáo viên xem lại
+                if (nameInput) {
+                    nameInput.readOnly = true;
+                    nameInput.className = "bg-purple-50 border border-purple-200 rounded-md px-4 py-2 w-[280px] text-[14.5px] font-bold text-purple-800 text-center uppercase";
+                }
+                if (btn) {
+                    btn.innerHTML = `<span class="mr-2">ĐIỂM: ${window.appState.scoreText.split(' ')[1]}</span>`;
+                    btn.className = "bg-purple-600 text-white font-bold text-[15px] px-6 py-2.5 rounded-md shadow-md flex items-center";
+                    btn.disabled = true;
+                }
+            } else if (btn && window.isSubmitted) {
+                // Biến đổi nút nộp bài thành nút báo điểm + nút Làm lại
+                btn.innerHTML = `
+                    <span class="mr-2">${window.appState.scoreText || "ĐÃ NỘP BÀI"}</span> 
+                    <span class="text-white/90 font-medium border-l border-white/40 pl-3 ml-1 flex items-center hover:text-white transition-colors" title="Làm lại từ đầu">
+                        LÀM LẠI 
+                        <svg class="ml-1.5 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    </span>`;
+                btn.className = "bg-green-600 hover:bg-green-700 text-white font-bold text-[15px] px-6 py-2.5 rounded-md shadow-md cursor-pointer flex items-center transition-colors";
+                btn.disabled = false;
+                btn.onclick = window.resetWork;
+            } else if (btn) {
+                // Trạng thái bình thường
+                btn.textContent = "NỘP TOÀN BỘ BÀI LÀM";
+                btn.className = "bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-[14px] px-8 py-2.5 rounded-md shadow-md transition-colors uppercase tracking-wide";
+                btn.disabled = false;
+                btn.onclick = window.submitAllWork;
+            }
+        }
+
+        // --- HÀM LÀM LẠI BÀI TỪ ĐẦU ---
+        window.resetWork = function() {
+            if (confirm("Bạn có chắc chắn muốn xóa toàn bộ kết quả để làm lại từ đầu?")) {
+                window.appState = { inputs: {}, radios: {}, checkboxes: {}, isSubmitted: false };
+                window.isSubmitted = false;
+                saveCurrentState();
+                renderApp();
+            }
+        };
+
+        window.submitAllWork = function() {
+            if (window.isSubmitted) return; 
+
+            // Kiểm tra học viên đã điền tên chưa
+            const nameInput = document.getElementById('student-name');
+            const studentName = nameInput ? nameInput.value.trim() : "";
+            if (!studentName) {
+                alert("Vui lòng điền Họ và Tên của bạn trước khi nộp bài!");
+                if(nameInput) nameInput.focus();
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            const originalBtnText = btn.innerHTML;
+            btn.innerHTML = `<svg class="w-5 h-5 mr-2 animate-spin inline" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> ĐANG NỘP BÀI...`;
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+            window.isSubmitted = true;
+            window.appState.isSubmitted = true;
+            
+            let total = 0, correct = 0;
+            let scores = { G: 0, CT: 0, HT: 0, TL: 0 };
+            
+            // Chấm điểm Ngữ pháp
+            for (const [q, a] of Object.entries(window.ANSWERS['grammar-mcq'])) { 
+                total++; 
+                if (window.appState.radios[q] === a) { correct++; scores.G++; }
+            }
+            // Chấm điểm Tìm lỗi
+            for (const [q, a] of Object.entries(window.ANSWERS['tim-loi'])) { 
+                total++; 
+                if (window.appState.radios[q] === a) { correct++; scores.TL++; }
+            }
+            // Chấm điểm Chia thì
+            for (const [q, a] of Object.entries(window.ANSWERS['chia-thi'])) {
+                total++;
+                const user = (window.appState.inputs[q] || '').trim().toLowerCase().replace(/\s+/g, ' ');
+                if (a.split('|').some(ans => user === ans.toLowerCase())) { correct++; scores.CT++; }
+            }
+            // Chấm điểm Hoàn thành
+            for (const [q, a] of Object.entries(window.ANSWERS['hoan-thanh'])) {
+                total++;
+                const user = (window.appState.inputs[q] || '').trim().toLowerCase().replace(/\s+/g, ' ');
+                if (a.split('|').some(ans => user === ans.toLowerCase())) { correct++; scores.HT++; }
+            }
+
+            const finalScoreText = `ĐIỂM: ${((correct/total)*10).toFixed(1)}/10 (${correct}/${total})`;
+            window.appState.scoreText = finalScoreText;
+            window.appState.inputs['student-name'] = studentName; // Đảm bảo lưu tên vào state
+            
+            saveCurrentState(); 
+
+            // Mã hoá toàn bộ bài làm để gửi đi
+            const encodedData = base64EncodeUTF8(JSON.stringify(window.appState));
+
+            // Gửi dữ liệu qua Google Apps Script
+            if (GAS_WEB_APP_URL && GAS_WEB_APP_URL !== "DÁN_WEB_APP_URL_TỪ_BƯỚC_1_VÀO_ĐÂY") {
+                fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        studentName: studentName,
+                        scoreText: finalScoreText,
+                        scoreG: scores.G,
+                        scoreCT: scores.CT,
+                        scoreHT: scores.HT,
+                        scoreTL: scores.TL,
+                        encodedData: encodedData
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    alert("✅ Chúc mừng! Bài làm của bạn đã được nộp và gửi điểm cho giáo viên thành công.");
+                    renderApp(); 
+                })
+                .catch(err => {
+                    console.error("Lỗi gửi mail:", err);
+                    alert("Đã lưu kết quả nhưng gặp lỗi khi gửi email cho giáo viên. Hãy chụp màn hình báo lại giáo viên nhé.");
+                    renderApp(); 
+                });
+            } else {
+                // Nếu chưa cài URL API
+                alert("Nộp bài thành công (Lưu ý: Tính năng gửi email cho giáo viên chưa được cấu hình URL).");
+                renderApp();
+            }
+        };
+
+        function renderApp() {
+            tabsContainer.innerHTML = TABS_DATA.map(tab => `<button onclick="switchTab('${tab.id}')" class="whitespace-nowrap px-6 py-2.5 rounded-full text-[17px] font-semibold transition-all ${tab.id === activeTabId ? 'bg-[#5850ec] text-white shadow-md' : 'bg-white text-[#5850ec] border border-gray-200 hover:bg-purple-50'}">${tab.label}</button>`).join('');
+            const active = TABS_DATA.find(t => t.id === activeTabId);
+            headerTitle.textContent = active.title;
+            headerSubtitle.textContent = active.subtitle;
+            leftPanel.innerHTML = active.leftContent;
+            rightPanel.innerHTML = active.rightContentFn ? active.rightContentFn() : active.rightContent;
+            leftPanel.style.width = `${splitRatio}%`;
+            rightPanel.style.width = `${100 - splitRatio}%`;
+            setTimeout(() => { restoreState(); updateFooter(); }, 0);
+        }
+
+        window.switchTab = function(id) { activeTabId = id; renderApp(); };
+        let isDragging = false;
+        resizer.addEventListener('mousedown', () => { isDragging = true; document.body.classList.add('no-select'); });
+        document.addEventListener('mousemove', (e) => { if (isDragging) {
+            const rect = mainContainer.getBoundingClientRect();
+            splitRatio = Math.max(20, Math.min(80, ((e.clientX - rect.left) / rect.width) * 100));
+            renderApp();
+        }});
+        document.addEventListener('mouseup', () => { isDragging = false; document.body.classList.remove('no-select'); });
+        
+        // KIỂM TRA CHẾ ĐỘ XEM LẠI CỦA GIÁO VIÊN (Kiểm tra Hash trên URL)
+        function checkReviewMode() {
+            if (window.location.hash.startsWith('#view=')) {
+                try {
+                    const encodedData = window.location.hash.replace('#view=', '');
+                    const decodedStr = base64DecodeUTF8(encodedData);
+                    const reviewState = JSON.parse(decodedStr);
+                    
+                    window.appState = reviewState;
+                    window.isSubmitted = true;
+                    window.isTeacherReview = true;
+
+                    // Thêm thanh thông báo dành cho giáo viên
+                    const reviewBanner = document.createElement('div');
+                    reviewBanner.className = "bg-purple-600 text-white text-center py-2 px-4 font-bold tracking-wide uppercase text-[15px] shrink-0 shadow-md z-50 flex items-center justify-center";
+                    reviewBanner.innerHTML = `<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg> CHẾ ĐỘ XEM LẠI BÀI CỦA HỌC VIÊN: ${window.appState.inputs['student-name'] || 'KHÔNG TÊN'}`;
+                    document.body.insertBefore(reviewBanner, document.body.firstChild);
+                    
+                } catch(e) {
+                    console.error("Lỗi đọc dữ liệu review:", e);
+                    alert("Đường link xem bài bị lỗi hoặc không hợp lệ!");
+                }
+            }
+        }
+
+        // Khởi chạy App
+        checkReviewMode();
+        renderApp();
+    </script>
+</body>
+</html>
